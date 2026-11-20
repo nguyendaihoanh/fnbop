@@ -1,5 +1,10 @@
-# AGENTS.md — Developer & AI Agent Architecture Guide
+# AGENTS.md — Developer & AI Agent Architecture Guide (PUBLIC OSS CORE)
 
+> **REPOSITORY IDENTITY & HYGIENE GUARD (READ FIRST):**
+> - **Repository Identity:** Public Open-Source Core **`fnbop`** (`AGPL-3.0-only`, `https://github.com/nguyendaihoanh/fnbop`) — single-store self-hosted F&B WFM edition (`data/fnbop.db`).
+> - **STRICTLY ISOLATED FROM COMMERCIAL / INTERNAL EDITIONS:** Never mix private multi-tenant SaaS billing/control-plane logic or store-specific internal credentials/configs into this public OSS repository.
+> - **Clean Root Hygiene:** Keep release binaries (`*.dmg`, `*.zip`), local databases (`data/fnbop.db`), `.env` secrets, and temporary audit folders (`task_artifacts/`) out of the repository root (publish downloadable builds via GitHub Releases).
+>
 > **Quick Context for AI Agents & Engineers:** Read this file first before modifying code, running tests, or deploying `fnbop`.
 
 ---
