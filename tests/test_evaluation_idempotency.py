@@ -11,6 +11,7 @@ Verifies:
 
 import os
 import sys
+import datetime
 import tempfile
 import unittest
 from fastapi.testclient import TestClient
@@ -90,9 +91,12 @@ class TestEvaluationIdempotency(unittest.TestCase):
 
     def test_01_double_tap_bonus_prevented_and_ledger_idempotent(self):
         """Gửi đúp 2 request Thưởng liên tiếp chỉ tạo 1 bản ghi evaluations và 1 dòng so_cai_luong."""
+        today = datetime.date.today()
+        today_str = today.strftime("%Y-%m-%d")
+        cur_month = str(today.month)
         payload = {
             "staff_name": "NHANVIEN",
-            "date": "2026-11-04",
+            "date": today_str,
             "shift": "Ca Sáng",
             "type": "Thưởng",
             "amount": 10000,
@@ -113,14 +117,14 @@ class TestEvaluationIdempotency(unittest.TestCase):
         evals = load_evaluations()
         self.assertEqual(len(evals), 1, "Chỉ được phép có đúng 1 bản ghi trong evaluations")
 
-        socai = list_so_cai_luong(staff_name="NHANVIEN", month="11", db_path=self.temp_db_path)
+        socai = list_so_cai_luong(staff_name="NHANVIEN", month=cur_month, db_path=self.temp_db_path)
         self.assertEqual(len(socai), 1, "Chỉ được phép có đúng 1 bút toán trong so_cai_luong")
         self.assertEqual(socai[0]["so_tien_thay_doi"], 10000)
         self.assertEqual(socai[0]["idempotency_key"], f"EVAL_{data1['entry']['id']}")
 
         breakdown = calculate_staff_payslip_breakdown(
             staff_name="NHANVIEN",
-            month="11",
+            month=cur_month,
             data_json={},
             evaluations=evals,
             so_cai_luong=socai
@@ -129,9 +133,12 @@ class TestEvaluationIdempotency(unittest.TestCase):
 
     def test_02_double_tap_penalty_prevented(self):
         """Gửi đúp 2 request Phạt liên tiếp chỉ tạo 1 bản ghi Phạt, không trừ tiền gấp đôi."""
+        today = datetime.date.today()
+        today_str = today.strftime("%Y-%m-%d")
+        cur_month = str(today.month)
         payload = {
             "staff_name": "PHACHE",
-            "date": "2026-11-04",
+            "date": today_str,
             "shift": "Ca Sáng",
             "type": "Phạt",
             "amount": 20000,
@@ -148,12 +155,12 @@ class TestEvaluationIdempotency(unittest.TestCase):
         evals = load_evaluations()
         self.assertEqual(len(evals), 1)
 
-        socai = list_so_cai_luong(staff_name="PHACHE", month="11", db_path=self.temp_db_path)
+        socai = list_so_cai_luong(staff_name="PHACHE", month=cur_month, db_path=self.temp_db_path)
         self.assertEqual(len(socai), 1)
 
         breakdown = calculate_staff_payslip_breakdown(
             staff_name="PHACHE",
-            month="11",
+            month=cur_month,
             data_json={},
             evaluations=evals,
             so_cai_luong=socai

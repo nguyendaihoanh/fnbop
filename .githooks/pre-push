@@ -60,11 +60,13 @@ fi
 echo "======================================================================"
 echo "[PRE-PUSH 3/4] Running Full Sandboxed Pytest Suite..."
 echo "======================================================================"
+EPHEMERAL_JWT="$("$VENV_PYTHON" -c 'import secrets; print(secrets.token_hex(32))')"
+EPHEMERAL_POS="$("$VENV_PYTHON" -c 'import secrets; print(secrets.token_hex(24))')"
 TESTING=1 \
 MOCK_TELEGRAM=1 \
 ON_PREMISE_MODE=true \
-JWT_SECRET_KEY="prepush_ephemeral_test_jwt_secret_key_32_characters_long" \
-POS_SECRET="prepush_ephemeral_test_pos_secret_key_32_characters_long" \
+JWT_SECRET_KEY="$EPHEMERAL_JWT" \
+POS_SECRET="$EPHEMERAL_POS" \
 PYTHONPATH="$REPO_ROOT:$REPO_ROOT/backend" \
 "$VENV_PYTHON" -m pytest "$REPO_ROOT/tests/" -q --ignore="$REPO_ROOT/tests/test_live_system_readiness.py"
 

@@ -38,6 +38,8 @@ Nghĩa vụ chính khi dùng theo AGPL-3.0-only:
 - Đóng gói FnBOps vào phần mềm hoặc thiết bị POS mã nguồn đóng (OEM, bundling).
 - Phân phối dưới thương hiệu riêng (white-label) có dùng tên hoặc logo FnBOps, hoặc cần miễn trừ nghĩa vụ ghi công.
 
+> **Ranh giới dịch vụ dữ liệu (Luật 91/2025/QH15 & Luật 60/2024/QH15):** Tác giả và VNAIGC **KHÔNG cung cấp dịch vụ Cloud SaaS lưu trữ tập trung**, không nắm giữ hay xử lý dữ liệu cá nhân của nhân viên/khách hàng thay cho đơn vị sử dụng. Giấy phép thương mại (nếu ký kết) chỉ cấp quyền sử dụng mã nguồn phần mềm chạy trên hạ tầng riêng của bên mua; chi tiết xem tại [`PRIVACY.md`](PRIVACY.md).
+
 ### 3. Tình huống thường gặp
 
 | Tình huống | Theo AGPL-3.0-only | Có cần giấy phép thương mại? |
@@ -75,6 +77,8 @@ FnBOps is Copyright (C) 2026 **Nguyen Dai Hoanh**. Commercial licenses are grant
 - Hosted SaaS or multi-tenant services that keep modifications private.
 - Closed-source POS software or hardware bundles (OEM).
 - White-label distribution that uses the FnBOps brand, or that needs an exception to the attribution requirement.
+
+> **No Hosted Cloud / Zero PII Processing:** Neither the author nor VNAIGC operates a hosted cloud SaaS or processes end-user/employee personal data. Any commercial license covers software copyright rights for self-managed deployments only; see [`PRIVACY.md`](PRIVACY.md).
 
 ### 3. Termination (Section 8)
 A violation terminates your rights under AGPL-3.0. As provided in Section 8, rights are reinstated if you stop the violation and cure it within the stated periods (provisional reinstatement on cessation, made permanent if you are not notified within 60 days; or cure within 30 days after a first notice). Continuing to use or distribute after termination is unlicensed use.

@@ -329,7 +329,10 @@ class TestAttendanceLogic(unittest.TestCase):
             headers={"CF-Connecting-IP": "203.0.113.10", "Authorization": f"Bearer {staff_token_02}"},
             json={"username": "nhanvien02", "role": "Phục vụ", "custom_time_str": "06:00"}
         )
-        status = self.client.get("/api/v1/cc/attendance/status?username=nhanvien02").json()
+        status = self.client.get(
+            "/api/v1/cc/attendance/status?username=nhanvien02",
+            headers={"Authorization": f"Bearer {staff_token_02}"},
+        ).json()
         rec_record = status.get("user_record") or status.get("last_closed_record")
         rec_id = rec_record["id"] if rec_record else None
 
@@ -582,9 +585,11 @@ class TestAttendanceLogic(unittest.TestCase):
                 }
             }
         }
+        nv10_tok = create_access_token({"sub": "nhanvien10", "role": "STAFF", "name": "NV 10"})
         with patch.object(r_module, "load_roster_data", return_value=mock_roster):
             res = self.client.get(
-                "/api/v1/cc/attendance/status?username=nhanvien10&dev_mode=true&simulated_time=15:00"
+                "/api/v1/cc/attendance/status?username=nhanvien10&dev_mode=true&simulated_time=15:00",
+                headers={"Authorization": f"Bearer {nv10_tok}"},
             )
             self.assertEqual(res.status_code, 200)
             data = res.json()
@@ -615,9 +620,11 @@ class TestAttendanceLogic(unittest.TestCase):
                 }
             }
         }
+        nv10_tok = create_access_token({"sub": "nhanvien10", "role": "STAFF", "name": "NV 10"})
         with patch.object(r_module, "load_roster_data", return_value=mock_roster):
             res = self.client.get(
-                "/api/v1/cc/attendance/status?username=nhanvien10&dev_mode=true&simulated_time=18:05"
+                "/api/v1/cc/attendance/status?username=nhanvien10&dev_mode=true&simulated_time=18:05",
+                headers={"Authorization": f"Bearer {nv10_tok}"},
             )
             self.assertEqual(res.status_code, 200)
             data = res.json()
@@ -776,6 +783,29 @@ class TestAttendanceLogic(unittest.TestCase):
             self.assertIsNotNone(rec["checkout_time"])
             self.assertEqual(rec["checkout_time"], "11:30")
             self.assertEqual(rec["total_mins"], 325)
+
+    def test_attendance_status_requires_auth_and_hides_cafe_ip_for_staff(self):
+        att_router.set_current_cafe_ip("203.0.113.55")
+        unauth_res = self.client.get("/api/v1/cc/attendance/status?username=nhanvien02")
+        self.assertEqual(unauth_res.status_code, 401)
+
+        staff_tok = create_access_token({"sub": "nhanvien02", "role": "STAFF", "name": "NV 02"})
+        staff_res = self.client.get(
+            "/api/v1/cc/attendance/status?username=nhanvien02",
+            headers={"Authorization": f"Bearer {staff_tok}"},
+        )
+        self.assertEqual(staff_res.status_code, 200)
+        staff_data = staff_res.json()
+        self.assertIsNone(staff_data.get("cafe_ip"))
+        self.assertIsInstance(staff_data.get("is_cafe_wifi"), bool)
+
+        admin_tok = create_access_token({"sub": "admin", "role": "ADMIN", "name": "Admin"})
+        admin_res = self.client.get(
+            "/api/v1/cc/attendance/status?username=nhanvien02",
+            headers={"Authorization": f"Bearer {admin_tok}"},
+        )
+        self.assertEqual(admin_res.status_code, 200)
+        self.assertEqual(admin_res.json().get("cafe_ip"), "203.0.113.55")
 
 
 if __name__ == "__main__":

@@ -7360,3 +7360,46 @@ button[disabled]:active,
     .lang-picker-item.active .lang-check-icon {
       opacity: 1;
     }
+    .d-none {
+      display: none !important;
+    }
+    .wifi-ip-bind-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg-card-sub);
+      border: 1px dashed var(--border);
+    }
+    .wifi-ip-bind-btn {
+      width: 100%;
+      margin-top: 8px;
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .demo-sandbox-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: var(--accent-amber-sub, rgba(180, 106, 40, 0.12));
+      border: 1px solid rgba(180, 106, 40, 0.35);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .demo-sandbox-banner-top {
+      margin: 8px 12px 0;
+    }
+    .demo-sandbox-banner a {
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+    }

@@ -37,11 +37,13 @@ ENV PATH=/home/appuser/.local/bin:$PATH
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONPATH=/app/backend:/app
+ENV TZ=Asia/Ho_Chi_Minh
 
 # Copy application source code
 COPY --chown=appuser:appgroup backend /app/backend
 COPY --chown=appuser:appgroup frontend /app/frontend
 COPY --chown=appuser:appgroup data /app/data
+COPY --chown=appuser:appgroup scripts/reset_demo_sandbox.py /app/scripts/reset_demo_sandbox.py
 COPY --chown=appuser:appgroup pyproject.toml .env.example LICENSE THIRD_PARTY_NOTICES.md /app/
 
 USER appuser

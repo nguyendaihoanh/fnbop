@@ -835,41 +835,54 @@ def is_lan_or_local_ip(ip_str: str) -> bool:
 def is_matching_cafe_wifi(client_ip: str, cafe_ip: str) -> bool:
     """
     Xác thực IP WiFi FnBOps:
-    1. So khớp chính xác 100% IP tĩnh/động của quán.
+    1. So khớp chính xác 100% IP tĩnh/động của quán (hỗ trợ danh sách nhiều IP cách nhau bởi dấu phẩy).
     2. Fallback Subnet /24: Nếu máy POS tắt/offline > 120 phút và router quán nhận IP động mới trong cùng dải /24.
     """
+    if os.getenv("DEMO_SANDBOX_MODE", "false").strip().lower() in ("true", "1"):
+        return True
     on_premise = os.getenv("ON_PREMISE_MODE", "false").lower() in ("true", "1")
     if on_premise and is_lan_or_local_ip(client_ip):
         return True
     if not client_ip or not cafe_ip:
         return False
     c_ip = client_ip.strip()
-    target_ip = cafe_ip.strip()
-    if c_ip == target_ip:
+    allowed_ips = [p.strip() for p in str(cafe_ip).split(",") if p.strip()]
+    if c_ip in allowed_ips:
         return True
 
     if os.getenv("ALLOW_SUBNET_FALLBACK", "0").lower() in ("1", "true"):
         try:
-            hb_file = _get_active_heartbeat_file()
-            if os.path.exists(hb_file):
-                with open(hb_file, "r", encoding="utf-8") as f:
-                    hb = json.load(f)
+            hb = None
+            try:
+                from services.db import get_store_setting_db
+                raw_hb = get_store_setting_db("pos_heartbeat_last")
+                if raw_hb:
+                    hb = json.loads(raw_hb)
+            except Exception:
+                hb = None
+            if not hb:
+                hb_file = _get_active_heartbeat_file()
+                if os.path.exists(hb_file):
+                    with open(hb_file, "r", encoding="utf-8") as f:
+                        hb = json.load(f)
+            if isinstance(hb, dict):
                 last_seen_str = hb.get("last_seen")
                 if last_seen_str:
                     dt_seen = datetime.fromisoformat(last_seen_str)
                     age_minutes = (datetime.now() - dt_seen).total_seconds() / 60
                     if age_minutes >= 120:
                         c_parts = c_ip.split(".")
-                        t_parts = target_ip.split(".")
-                        if len(c_parts) == 4 and len(t_parts) == 4 and c_parts[:3] == t_parts[:3]:
-                            set_current_cafe_ip(c_ip)
-                            alert_msg = (
-                                "[TU DONG DONG BO IP QUAN] FnBOps Store\n"
-                                + "May POS offline tu " + str(hb.get("updated_at", "truoc do")) + ".\n"
-                                + "Da tu dong cap nhat IP moi (" + c_ip + ") tu nhan vien cham cong cung dai mang Viettel/VNPT."
-                            )
-                            send_telegram_alert(alert_msg)
-                            return True
+                        for target_ip in allowed_ips:
+                            t_parts = target_ip.split(".")
+                            if len(c_parts) == 4 and len(t_parts) == 4 and c_parts[:3] == t_parts[:3]:
+                                set_current_cafe_ip(c_ip)
+                                alert_msg = (
+                                    "[TU DONG DONG BO IP QUAN] FnBOps Store\n"
+                                    + "May POS offline tu " + str(hb.get("updated_at", "truoc do")) + ".\n"
+                                    + "Da tu dong cap nhat IP moi (" + c_ip + ") tu nhan vien cham cong cung dai mang Viettel/VNPT."
+                                )
+                                send_telegram_alert(alert_msg)
+                                return True
         except Exception:
             pass
 

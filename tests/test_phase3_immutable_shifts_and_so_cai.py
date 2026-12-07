@@ -85,7 +85,8 @@ def test_1_shift_config_immutable_versioning():
     assert past_shift["standard_mins"] == 360
 
     # 4. Lookup future date -> must return current 300 mins
-    future_shift = get_shift_config_at("2026-12-01", shift_key="toi", tenant_id=tenant)
+    future_date = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
+    future_shift = get_shift_config_at(future_date, shift_key="toi", tenant_id=tenant)
     assert future_shift is not None
     assert future_shift["standard_mins"] == 300
 
@@ -99,7 +100,8 @@ def test_2_payroll_standard_mins_date_awareness():
     assert mins_past == 360
 
     # Future date (under version 2)
-    mins_future = get_store_std_mins("toi", date_str="2026-12-01", tenant_id=tenant)
+    future_date = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
+    mins_future = get_store_std_mins("toi", date_str=future_date, tenant_id=tenant)
     assert mins_future == 300
 
 

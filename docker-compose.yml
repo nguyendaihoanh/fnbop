@@ -11,7 +11,9 @@ services:
     container_name: fnbops-api
     restart: unless-stopped
     environment:
-      - ON_PREMISE_MODE=true
+      - TZ=${TZ:-Asia/Ho_Chi_Minh}
+      - ON_PREMISE_MODE=${ON_PREMISE_MODE:-true}
+      - DEMO_SANDBOX_MODE=${DEMO_SANDBOX_MODE:-false}
       - PORT=8100
       - HOST=0.0.0.0
       - DATA_DIR=/data

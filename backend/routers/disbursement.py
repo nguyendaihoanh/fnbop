@@ -252,7 +252,11 @@ def enforce_api_rate_limit(request: Request, limit: int = 30, window_seconds: in
     Enforces per-client rate limit stored atomically in SQLite WAL.
     Raises HTTP 429 Too Many Requests if limit is exceeded.
     """
-    client_ip = request.headers.get("CF-Connecting-IP") or request.headers.get("X-Real-IP") or (request.client.host if request.client else "127.0.0.1")
+    try:
+        from routers.attendance import get_client_ip
+        client_ip = get_client_ip(request)
+    except Exception:
+        client_ip = request.client.host if request.client else "127.0.0.1"
     if client_ip:
         client_ip = client_ip.split(",")[0].strip()
     

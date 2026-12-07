@@ -274,7 +274,10 @@ def test_3_attendance_detects_new_chieu_shift_at_13h():
     assert shift_before is None, "Khi chưa có ca chiều, tại 13:00 không được nhận diện ca"
 
     # Kiểm tra qua API attendance/status
-    res_before = client.get("/api/v1/cc/attendance/status?dev_mode=true&simulated_time=13:00")
+    res_before = client.get(
+        "/api/v1/cc/attendance/status?dev_mode=true&simulated_time=13:00",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
     assert res_before.status_code == 200
     data_before = res_before.json()
     assert data_before.get("active_shift") is None
@@ -309,7 +312,10 @@ def test_3_attendance_detects_new_chieu_shift_at_13h():
     assert shift_after["official_end"] == "17:00"
 
     # Kiểm tra lại qua endpoint API attendance/status
-    res_after = client.get("/api/v1/cc/attendance/status?dev_mode=true&simulated_time=13:00")
+    res_after = client.get(
+        "/api/v1/cc/attendance/status?dev_mode=true&simulated_time=13:00",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
     assert res_after.status_code == 200
     data_after = res_after.json()
     assert data_after.get("active_shift") is not None

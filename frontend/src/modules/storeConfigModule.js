@@ -15,6 +15,8 @@ import { showConfirmDialog } from "../utils/dialog.js";
 import { escapeHtml } from "../utils/formatters.js";
 import { 
   fetchStoreConfigApi, 
+  fetchStoreWifiIpApi,
+  bindStoreWifiIpApi,
   updateStoreConfigApi, 
   resetStoreConfigApi, 
   testTelegramApi, 
@@ -25,10 +27,11 @@ import {
   applyUpdateApi,
   toggleAutoUpdateApi
 } from "../api/authApi.js";
-import { t } from "../i18n/index.js";
+import { t, getLanguage } from "../i18n/index.js";
 
 let currentStoreConfig = null;
 let editingShiftKey = null;
+let storeConfigEventsBound = false;
 
 export async function openStoreConfigModal() {
   const role = localStorage.getItem("vnaigc_role");
@@ -46,6 +49,7 @@ export async function openStoreConfigModal() {
     }
     currentStoreConfig = JSON.parse(JSON.stringify(data.config));
     renderStoreConfigForm(currentStoreConfig);
+    applyStoreWifiIpUi(data);
 
     const sheet = document.getElementById("storeConfigSheet");
     if (sheet) sheet.classList.add("active");
@@ -721,6 +725,8 @@ export async function handleScanZaloQR() {
 
 
 export function setupStoreConfigEvents() {
+  if (storeConfigEventsBound) return;
+  storeConfigEventsBound = true;
   // Modal Open buttons
   const btnStoreConfigSheet = document.getElementById("btnStoreConfigSheet");
   if (btnStoreConfigSheet) {
@@ -821,6 +827,16 @@ export function setupStoreConfigEvents() {
   const btnTriggerSafeBackup = document.getElementById("btnTriggerSafeBackup");
   if (btnTriggerSafeBackup) {
     btnTriggerSafeBackup.addEventListener("click", handleTriggerSafeBackup);
+  }
+
+  // 1-Click Store WiFi IP Binding Actions
+  const btnBindWifiIp = document.getElementById("btnBindCurrentWifiIp");
+  if (btnBindWifiIp) {
+    btnBindWifiIp.addEventListener("click", () => handleBindCurrentWifiIp("replace"));
+  }
+  const btnAppendWifiIp = document.getElementById("btnAppendCurrentWifiIp");
+  if (btnAppendWifiIp) {
+    btnAppendWifiIp.addEventListener("click", () => handleBindCurrentWifiIp("append"));
   }
 
   // System Auto-Update Toggle & 1-Click Update Actions
@@ -1122,6 +1138,7 @@ export async function loadAndApplyStoreBrand() {
 
   try {
     const data = await fetchStoreConfigApi();
+    applyDemoSandboxBanners(Boolean(data && data.demo_sandbox_mode), data && data.source_repo);
     if (data && data.config) {
       currentStoreConfig = data.config;
       if (typeof window !== "undefined") {
@@ -1131,6 +1148,90 @@ export async function loadAndApplyStoreBrand() {
     }
   } catch (e) {
     // Non-blocking fallback
+  }
+}
+
+export function applyDemoSandboxBanners(isDemo, sourceRepo = "https://github.com/nguyendaihoanh/fnbop") {
+  if (typeof document === "undefined") return;
+  const banners = [
+    document.getElementById("demoSandboxAuthBanner"),
+    document.getElementById("demoSandboxTopBanner"),
+  ].filter(Boolean);
+  if (!banners.length) return;
+
+  if (!isDemo) {
+    banners.forEach((el) => el.classList.add("d-none"));
+    return;
+  }
+
+  const repoUrl = escapeHtml(sourceRepo || "https://github.com/nguyendaihoanh/fnbop");
+  const isVi = (getLanguage() || "vi").startsWith("vi");
+  const html = isVi
+    ? `<iconify-icon icon="solar:danger-triangle-bold" width="18" height="18" style="color:var(--accent-amber); flex-shrink:0; margin-top:1px;"></iconify-icon>
+       <div>
+         <strong>BẢN DEMO CÔNG KHAI (DỮ LIỆU GIẢ LẬP)</strong> — Tuyệt đối không nhập họ tên, SĐT, bảng lương thật. Dữ liệu tự động xóa sạch mỗi 6 giờ. Tài khoản thử: <code>admin/1234</code> · <code>manager/8888</code> · <code>phache/2222</code> · <code>nhanvien/1111</code>.
+         <a href="${repoUrl}" target="_blank" rel="noopener noreferrer">Tải bản tự cài 100% Local trên máy quán (GitHub AGPL-3.0)</a>
+       </div>`
+    : `<iconify-icon icon="solar:danger-triangle-bold" width="18" height="18" style="color:var(--accent-amber); flex-shrink:0; margin-top:1px;"></iconify-icon>
+       <div>
+         <strong>PUBLIC SANDBOX DEMO (SYNTHETIC DATA ONLY)</strong> — Do NOT enter real names, phone numbers, or payroll. Auto-wipes every 6 hours. Demo accounts: <code>admin/1234</code> · <code>manager/8888</code> · <code>phache/2222</code> · <code>nhanvien/1111</code>.
+         <a href="${repoUrl}" target="_blank" rel="noopener noreferrer">Self-host 100% Local on your store PC (GitHub AGPL-3.0)</a>
+       </div>`;
+
+  banners.forEach((el) => {
+    el.innerHTML = html;
+    el.classList.remove("d-none");
+  });
+}
+
+function applyStoreWifiIpUi(data) {
+  if (typeof document === "undefined") return;
+  const curIpEl = document.getElementById("cfgCurrentCafeIpBadge");
+  const detIpEl = document.getElementById("cfgDetectedClientIpBadge");
+  if (curIpEl && data && data.cafe_ip) {
+    curIpEl.textContent = data.cafe_ip;
+  }
+  if (detIpEl && data && data.detected_client_ip) {
+    detIpEl.textContent = data.detected_client_ip;
+  }
+  if (!data || !data.cafe_ip || !data.detected_client_ip) {
+    fetchStoreWifiIpApi()
+      .then((ipRes) => {
+        if (curIpEl && ipRes && ipRes.cafe_ip) curIpEl.textContent = ipRes.cafe_ip;
+        if (detIpEl && ipRes && ipRes.detected_client_ip) detIpEl.textContent = ipRes.detected_client_ip;
+      })
+      .catch(() => {});
+  }
+}
+
+async function handleBindCurrentWifiIp(mode = "replace") {
+  const detIpEl = document.getElementById("cfgDetectedClientIpBadge");
+  const detIp = detIpEl && detIpEl.textContent ? detIpEl.textContent.trim() : "mạng hiện tại";
+  const isAppend = mode === "append";
+  const confirmed = await showConfirmDialog({
+    title: isAppend ? "Thêm WiFi Phụ Cho Quán" : "Xác Nhận Đang Ở Tại WiFi Quán",
+    message: isAppend
+      ? `Bạn có muốn thêm IP mạng hiện tại (${detIp}) vào danh sách WiFi hợp lệ của quán (dành cho Tầng 2 / Mạng phụ) không?`
+      : `Bạn có chắc chắn thiết bị này ĐANG KẾT NỐI TRỰC TIẾP WiFi TẠI QUÁN (${detIp}) không? Lưu ý: Nếu bấm khi đang ở nhà hoặc dùng 4G, nhân viên tại quán sẽ bị chặn chấm công.`,
+    confirmText: isAppend ? "Thêm WiFi Phụ" : "Đúng, Đang Ở Quán",
+    cancelText: "Hủy",
+    type: "warning",
+    icon: "solar:wi-fi-router-bold",
+  });
+  if (!confirmed) return;
+
+  const btn = document.getElementById(isAppend ? "btnAppendCurrentWifiIp" : "btnBindCurrentWifiIp");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await bindStoreWifiIpApi("", mode);
+    const curIpEl = document.getElementById("cfgCurrentCafeIpBadge");
+    if (curIpEl && res.cafe_ip) curIpEl.textContent = res.cafe_ip;
+    if (detIpEl && res.detected_client_ip) detIpEl.textContent = res.detected_client_ip;
+    showToast(res.message || `Đã gán IP WiFi quán: ${res.cafe_ip}`, "success");
+  } catch (err) {
+    showToast(safeErrorDetail(err, "Không thể cập nhật IP WiFi quán."), "error");
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 

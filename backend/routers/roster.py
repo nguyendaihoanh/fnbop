@@ -417,7 +417,11 @@ def get_my_schedule(request: Request, week_id: Optional[str] = "current"):
 
 
 def enforce_roster_rate_limit(request: Request, limit: int = 20, window_seconds: int = 60, prefix: str = "roster"):
-    client_ip = request.headers.get("CF-Connecting-IP") or request.headers.get("X-Real-IP") or (request.client.host if request.client else "127.0.0.1")
+    try:
+        from routers.attendance import get_client_ip
+        client_ip = get_client_ip(request)
+    except Exception:
+        client_ip = request.client.host if request.client else "127.0.0.1"
     if client_ip:
         client_ip = client_ip.split(",")[0].strip()
     key = f"{prefix}:{client_ip}"

@@ -71,6 +71,20 @@ export async function resetStoreConfigApi() {
   });
 }
 
+export async function fetchStoreWifiIpApi() {
+  return await apiJson("/api/v1/cc/store/wifi-ip");
+}
+
+export async function bindStoreWifiIpApi(cafeIp = "", mode = "replace") {
+  const body = { mode };
+  if (cafeIp) body.cafe_ip = cafeIp;
+  return await apiFetch("/api/v1/cc/store/wifi-ip", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+}
+
 export async function testTelegramApi(payload = {}) {
   return await apiFetch("/api/v1/cc/store/test-telegram", {
     method: "POST",

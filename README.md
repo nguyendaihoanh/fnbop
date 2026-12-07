@@ -29,9 +29,10 @@
 
 **`fnbop` (FnBOps)** is an open-source workforce management (WFM), shift scheduling, POS cash drawer reconciliation, and automated payroll system built for Food & Beverage and retail stores (coffee shops, restaurants, bars, boba shops, bakeries).
 
-Designed with an **Edge-First, Local-First Architecture**:
-- **Standalone On-Premise (`v1.0`):** Runs natively on store POS terminals (Windows, macOS, Linux) with 100% offline capability using high-concurrency SQLite WAL (`data/fnbop.db`) and offline-cached PWA assets.
-- **Multi-Tenant SaaS Ready (`v2.0 Roadmap`):** Supports physical database-per-tenant isolation (`data/tenants/{tenant_id}.db`) with a central control database (`control.db`) and LRU connection pooling.
+Designed with an **Edge-First, Local-First & Zero-Telemetry Architecture**:
+- **Standalone On-Premise (`100% Local-First`):** Runs natively on store POS terminals (Windows, macOS, Linux) with 100% offline capability using high-concurrency SQLite WAL (`data/fnbop.db`) and offline-cached PWA assets.
+- **Full Data Sovereignty (Zero Telemetry / No Cloud SaaS):** Zero analytics, zero external CDN dependencies, and zero developer-hosted cloud database — keeping store and employee data strictly on your own hardware (aligned with **Vietnam Personal Data Protection Law 91/2025/QH15** and **Law on Data 60/2024/QH15**; see [`PRIVACY.md`](PRIVACY.md)).
+- **Live Public Sandbox Demo ([`https://fnb.vnaigc.com`](https://fnb.vnaigc.com)):** Ephemeral showcase running `DEMO_SANDBOX_MODE=true` with synthetic data only (auto-wipes every 6 hours; do not enter real PII).
 
 #### Core Capabilities
 - **WiFi Geofenced 1-Touch Attendance:** Verifies store WiFi WAN IP / Access Point BSSID and prevents remote punch spoofing.
@@ -130,6 +131,7 @@ curl http://localhost:8100/health
 - [REST API Reference (`docs/API.md`)](docs/API.md)
 - [Deployment & POS Hardware Guide (`docs/DEPLOYMENT.md`)](docs/DEPLOYMENT.md)
 - [Development Roadmap (`ROADMAP.md`)](ROADMAP.md)
+- [Privacy, Zero-Telemetry & Data Sovereignty (`PRIVACY.md`)](PRIVACY.md)
 - [Security Policy (`SECURITY.md`)](SECURITY.md)
 - [Contributing Guidelines (`CONTRIBUTING.md`)](CONTRIBUTING.md) & [Code of Conduct (`CODE_OF_CONDUCT.md`)](CODE_OF_CONDUCT.md)
 - [Changelog (`CHANGELOG.md`)](CHANGELOG.md)
@@ -154,9 +156,10 @@ curl http://localhost:8100/health
 
 **`fnbop` (FnBOps)** là hệ thống mã nguồn mở quản trị nhân sự (WFM), xếp ca tự động, đối soát két tiền POS và tính lương thời gian thực dành cho ngành F&B và bán lẻ (Quán cà phê, Nhà hàng, Trà sữa, Bar Lounge, Tiệm bánh).
 
-Thiết kế theo kiến trúc **Local-First & SaaS-Ready**:
-- **Chế độ Standalone On-Premise (`v1.0`):** Chạy trực tiếp trên máy thu ngân POS (Windows, macOS, Linux), hoạt động độc lập cả khi mất Internet nhờ cơ sở dữ liệu SQLite WAL (`data/fnbop.db`) và PWA Offline Cache.
-- **Định hướng Multi-Tenant SaaS (`v2.0 Roadmap`):** Hỗ trợ cô lập vật lý Database-per-Tenant (`data/tenants/{tenant_id}.db`) kèm `control.db` và LRU Connection Pool.
+Thiết kế theo kiến trúc **100% Local-First & Bảo Mật Chủ Quyền Dữ Liệu (Zero Telemetry)**:
+- **Chạy độc lập tại quán (`100% Local-First`):** Chạy trực tiếp trên máy thu ngân POS (Windows, macOS, Linux), hoạt động ngay cả khi mất Internet nhờ cơ sở dữ liệu SQLite WAL (`data/fnbop.db`) và PWA Offline Cache.
+- **Toàn quyền chủ quyền dữ liệu (Không Cloud SaaS / Không Telemetry):** Không thu thập số liệu sử dụng, không phụ thuộc CDN ngoài và không gửi dữ liệu nhân sự lên máy chủ bên thứ ba — giúp chủ quán chủ động tuân thủ **Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15** và **Luật Dữ liệu 60/2024/QH15** (xem [`PRIVACY.md`](PRIVACY.md)).
+- **Bản Demo trải nghiệm công khai ([`https://fnb.vnaigc.com`](https://fnb.vnaigc.com)):** Chỉ dùng dữ liệu giả lập mẫu, tự động xóa sạch mỗi 6 giờ (tuyệt đối không nhập dữ liệu thật).
 
 #### Tính Năng Cốt Lõi
 - **Chấm công 1-chạm xác thực WiFi quán:** Đối chiếu IP WAN / BSSID của router quán, chặn chấm công từ xa ngoài phạm vi cửa hàng.

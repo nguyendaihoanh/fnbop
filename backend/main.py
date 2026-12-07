@@ -15,6 +15,13 @@ try:
     load_dotenv(override=(os.getenv("TESTING") != "1"))
 except ImportError:
     pass
+
+os.environ.setdefault("TZ", "Asia/Ho_Chi_Minh")
+if hasattr(time, "tzset"):
+    try:
+        time.tzset()
+    except Exception:
+        pass
 import sys
 import ipaddress
 from contextlib import asynccontextmanager

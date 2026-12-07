@@ -227,7 +227,7 @@ export async function loadAttendanceTab() {
   const strip = document.getElementById('checkinResultStrip');
 
   try {
-    const res = await fetch(`/api/v1/cc/attendance/status?username=${encodeURIComponent(user)}&dev_mode=${state.simulatedWifiMode}`);
+    const res = await fetchAttendanceStatusApi(user, state.simulatedWifiMode);
     const data = await res.json();
 
     const isLocal = typeof window !== 'undefined' && window.location && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');

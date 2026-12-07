@@ -138,20 +138,26 @@ from services.attendance_service import (
 )
 
 
-def verify_manager_or_admin(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
-    """Verify that the request comes from an authenticated MANAGER or ADMIN."""
+def verify_authenticated_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
+    """Verify that the request carries a valid Bearer JWT."""
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
-            status_code=401, 
-            detail="Yêu cầu đăng nhập tài khoản Quản lý hoặc Admin để truy cập."
+            status_code=401,
+            detail="Yêu cầu đăng nhập để truy cập.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
-    token = authorization.split(" ")[1].strip()
+    token = authorization.split(" ", 1)[1].strip()
     try:
-        payload = get_current_user(token)
+        return get_current_user(token)
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=401, detail=f"Xác thực thất bại: {e}")
+
+
+def verify_manager_or_admin(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
+    """Verify that the request comes from an authenticated MANAGER or ADMIN."""
+    payload = verify_authenticated_user(authorization)
 
     role = (payload.get("role") or "").upper()
     if role not in ["MANAGER", "ADMIN"]:
@@ -281,9 +287,13 @@ def get_attendance_status(
     request: Request,
     username: Optional[str] = None,
     dev_mode: Optional[bool] = Query(False),
-    simulated_time: Optional[str] = Query(None)
+    simulated_time: Optional[str] = Query(None),
+    user_ctx: dict = Depends(verify_authenticated_user),
 ):
     """Check current connection status, active shift, and staff check-in record."""
+    user_role = str(user_ctx.get("role") or "").upper()
+    auth_sub = user_ctx.get("sub")
+    target_username = username if (username and user_role in ("ADMIN", "MANAGER")) else (auth_sub or username)
     client_ip = get_client_ip(request)
     cafe_ip = get_current_cafe_ip()
     
@@ -300,9 +310,9 @@ def get_attendance_status(
         except Exception:
             pass
 
-    active_shift = detect_current_shift(now, username=username)
+    active_shift = detect_current_shift(now, username=target_username)
     upcoming_shift = None
-    if active_shift is None and username:
+    if active_shift is None and target_username:
         try:
             cur_t = now.time()
             shifts_cfg = {}
@@ -324,7 +334,7 @@ def get_attendance_status(
                 try:
                     t_start = datetime.strptime(ostart, "%H:%M").time()
                     if cur_t < t_start:
-                        slot_info = get_staff_roster_slot(username, now.date(), sk)
+                        slot_info = get_staff_roster_slot(target_username, now.date(), sk)
                         upcoming_shift = {
                             "key": sk,
                             "name": sd.get("name", "Ca Làm"),
@@ -342,7 +352,7 @@ def get_attendance_status(
                 t_morn_start = datetime.strptime("05:55", "%H:%M").time()
                 t_eve_start = datetime.strptime("16:30", "%H:%M").time()
                 if cur_t < t_morn_start:
-                    slot_info = get_staff_roster_slot(username, now.date(), "sang")
+                    slot_info = get_staff_roster_slot(target_username, now.date(), "sang")
                     if slot_info:
                         upcoming_shift = {
                             "key": "sang",
@@ -353,7 +363,7 @@ def get_attendance_status(
                             "slot_type": slot_info.get("slot_type")
                         }
                 elif cur_t < t_eve_start:
-                    slot_info = get_staff_roster_slot(username, now.date(), "toi")
+                    slot_info = get_staff_roster_slot(target_username, now.date(), "toi")
                     if slot_info:
                         upcoming_shift = {
                             "key": "toi",
@@ -370,7 +380,7 @@ def get_attendance_status(
     
     active_record = None
     last_closed_record = None
-    if username:
+    if target_username:
         with _logs_lock:
             logs = load_attendance_logs()
             updated_any = False
@@ -386,7 +396,7 @@ def get_attendance_status(
                 s_cutoff = 180
 
             for log in logs:
-                if log.get("username") == username and log.get("checkout_time") is None:
+                if log.get("username") == target_username and log.get("checkout_time") is None:
                     ld_str = log.get("date")
                     sh_key = log.get("shift_key", "sang")
                     s_inf = s_shifts.get(sh_key, {})
@@ -436,7 +446,7 @@ def get_attendance_status(
                 save_attendance_logs(logs)
 
             for log in reversed(logs):
-                if log.get("username") == username and log.get("date") == today_str:
+                if log.get("username") == target_username and log.get("date") == today_str:
                     if log.get("checkout_time") is None and active_record is None:
                         active_record = log
                     elif log.get("checkout_time") is not None and last_closed_record is None:
@@ -452,7 +462,7 @@ def get_attendance_status(
 
     return {
         "client_ip": client_ip,
-        "cafe_ip": cafe_ip,
+        "cafe_ip": cafe_ip if user_role in ("ADMIN", "MANAGER") else None,
         "is_cafe_wifi": is_cafe_wifi,
         "is_emergency_remote": is_emergency_remote,
         "is_matching_cafe_wifi": is_matching_cafe_wifi(client_ip, cafe_ip),

@@ -387,8 +387,15 @@ def save_disbursements(data: Dict[str, Any]) -> None:
     except Exception:
         pass
 
+def is_demo_sandbox_mode() -> bool:
+    """Return True only when running as an ephemeral public OSS demo sandbox."""
+    return os.getenv("DEMO_SANDBOX_MODE", "false").strip().lower() in ("true", "1")
+
+
 def check_is_cafe_wifi(client_ip: Optional[str]) -> bool:
     if get_store_setting_db("emergency_remote_checkin", "0") == "1":
+        return True
+    if is_demo_sandbox_mode():
         return True
     if not client_ip:
         return False
@@ -401,13 +408,16 @@ def check_is_cafe_wifi(client_ip: Optional[str]) -> bool:
                 return True
         except ValueError:
             pass
+    live_cafe_ip = _get_live_cafe_ip()
+    if live_cafe_ip and client_ip.strip() in [p.strip() for p in str(live_cafe_ip).split(",") if p.strip()]:
+        return True
     try:
         hb_file = get_pos_heartbeat_file()
         if os.path.exists(hb_file):
             with open(hb_file, "r", encoding="utf-8") as f:
                 d = json.load(f)
                 cafe_ip = (d.get("cafe_ip") or "").strip()
-                return bool(cafe_ip and client_ip.strip() == cafe_ip)
+                return bool(cafe_ip and client_ip.strip() in [p.strip() for p in str(cafe_ip).split(",") if p.strip()])
     except Exception:
         pass
     return False
@@ -585,7 +595,8 @@ def login(request: Request, data: LoginData):
         raise HTTPException(status_code=422, detail="Vui lòng nhập mật khẩu hoặc mã PIN.")
 
     cafe_ip = _get_live_cafe_ip()
-    is_whitelisted_cafe = bool(client_ip and cafe_ip and client_ip == cafe_ip)
+    allowed_cafe_ips = [p.strip() for p in str(cafe_ip or "").split(",") if p.strip()]
+    is_whitelisted_cafe = bool(client_ip and client_ip.strip() in allowed_cafe_ips)
 
     # Rate limit check: 3-Tier progressive lockout (Username + IP)
     if not (client_ip == "testclient" and is_testing_env()):
@@ -966,11 +977,24 @@ def get_data(request: Request):
 
             conn = get_db_connection()
             cur = conn.cursor()
-            cur.execute("""
-                SELECT date, full_name, shift, checkin, checkout, duration_mins, note, username 
-                FROM attendance_logs 
-                ORDER BY id ASC
-            """)
+            if str(request.query_params.get("all") or "").strip().lower() in ("1", "true"):
+                cur.execute("""
+                    SELECT date, full_name, shift, checkin, checkout, duration_mins, note, username 
+                    FROM attendance_logs 
+                    ORDER BY id ASC
+                """)
+            else:
+                max_logs = max(100, int(os.getenv("DATA_SYNC_MAX_LOGS", "1500") or 1500))
+                cur.execute("""
+                    SELECT date, full_name, shift, checkin, checkout, duration_mins, note, username
+                    FROM (
+                        SELECT id, date, full_name, shift, checkin, checkout, duration_mins, note, username
+                        FROM attendance_logs
+                        ORDER BY id DESC
+                        LIMIT ?
+                    )
+                    ORDER BY id ASC
+                """, (max_logs,))
             db_logs = cur.fetchall()
             conn.close()
 
@@ -1248,12 +1272,29 @@ def get_store_configuration(request: Request):
                     "zalo": {"enabled": bool(cfg.get("notifications", {}).get("zalo", {}).get("enabled", False))}
                 }
 
-        return {
+        resp_payload = {
             "success": True,
-            "config": cfg
+            "demo_sandbox_mode": is_demo_sandbox_mode(),
+            "source_repo": "https://github.com/nguyendaihoanh/fnbop",
+            "config": cfg,
         }
+        if is_admin:
+            resp_payload["cafe_ip"] = _get_live_cafe_ip()
+            resp_payload["detected_client_ip"] = _extract_trusted_client_ip(request)
+        return resp_payload
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Không thể đọc cấu hình quán: {e}")
+
+
+def _require_store_roles(request: Request, allowed_roles: tuple, detail_msg: str) -> Dict[str, Any]:
+    auth_header = request.headers.get("Authorization")
+    if not auth_header or not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    token = auth_header.split(" ", 1)[1].strip()
+    user = get_current_user(token)
+    if str(user.get("role") or "").upper() not in allowed_roles:
+        raise HTTPException(status_code=403, detail=detail_msg)
+    return user
 
 
 @router.post("/store/config")
@@ -1262,24 +1303,42 @@ def update_store_configuration(request: Request, config_data: StoreConfigUpdate)
     Cập nhật cấu hình quán: Chỉ dành riêng cho Chủ quán (Admin).
     Cho phép tùy biến giờ ca, định biên nhân sự, ngưỡng lệch POS, ngày lễ.
     """
-    auth_header = request.headers.get("Authorization")
-    if not auth_header or not auth_header.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Unauthorized")
-    token = auth_header.split(" ")[1]
-    user = get_current_user(token)
-    if user.get("role") != "ADMIN":
-        raise HTTPException(status_code=403, detail="Chỉ Chủ quán (Admin) mới có quyền thay đổi cấu hình quán.")
+    _require_store_roles(
+        request,
+        ("ADMIN",),
+        "Chỉ Chủ quán (Admin) mới có quyền thay đổi cấu hình quán.",
+    )
 
     try:
         from services.store_config import save_store_config, get_store_config
         current = get_store_config()
-        current.update(config_data.model_dump(exclude_unset=True))
+        updates_dict = config_data.model_dump(exclude_unset=True)
+        if is_demo_sandbox_mode():
+            tg_obj = updates_dict.get("telegram_notifications")
+            tg_has_secret = bool(
+                (isinstance(tg_obj, dict) and (str(tg_obj.get("bot_token") or "").strip() or str(tg_obj.get("chat_id") or "").strip()))
+                or str(updates_dict.get("telegram_token") or "").strip()
+                or str(updates_dict.get("telegram_chat_id") or "").strip()
+            )
+            zalo_obj = updates_dict.get("zalo_notifications")
+            zalo_enabled = bool(
+                (isinstance(zalo_obj, dict) and zalo_obj.get("enabled"))
+                or updates_dict.get("zalo_enabled")
+            )
+            if tg_has_secret or zalo_enabled:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Bản Demo công khai không cho phép lưu Telegram Token, Chat ID hoặc kích hoạt Zalo Gateway bên ngoài.",
+                )
+        current.update(updates_dict)
         save_store_config(current)
         return {
             "success": True,
             "message": "Đã cập nhật cấu hình quán thành công.",
             "config": current
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi khi lưu cấu hình quán: {e}")
 
@@ -1319,13 +1378,16 @@ def test_telegram_notification(request: Request, payload: Optional[Dict[str, Any
     Có bảo vệ Anti-Spam Guard chặn token bot chính.
     Chỉ dành riêng cho Chủ quán (Admin).
     """
-    auth_header = request.headers.get("Authorization")
-    if not auth_header or not auth_header.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Unauthorized")
-    token = auth_header.split(" ")[1]
-    user = get_current_user(token)
-    if user.get("role") != "ADMIN":
-        raise HTTPException(status_code=403, detail="Chỉ Chủ quán (Admin) mới có quyền kiểm tra Telegram Gateway.")
+    _require_store_roles(
+        request,
+        ("ADMIN",),
+        "Chỉ Chủ quán (Admin) mới có quyền kiểm tra Telegram Gateway.",
+    )
+    if is_demo_sandbox_mode():
+        raise HTTPException(
+            status_code=403,
+            detail="Bản Demo công khai không gửi tin ra Telegram bên ngoài.",
+        )
 
     try:
         from services.send_telegram import test_telegram_connection
@@ -1428,6 +1490,79 @@ def get_zalo_qr(request: Request):
     return {
         "success": False,
         "message": "Không thể lấy mã QR: Zalo Gateway microservice chưa khởi động."
+    }
+
+
+@router.get("/store/wifi-ip")
+def get_store_wifi_ip(request: Request):
+    """Admin or Manager reads current configured store WiFi IP (cafe_ip) and caller's detected IP."""
+    _require_store_roles(
+        request,
+        ("ADMIN", "MANAGER"),
+        "Chỉ Chủ quán (Admin) hoặc Quản lý ca (Manager) mới có quyền xem cấu hình IP WiFi quán.",
+    )
+    return {
+        "success": True,
+        "demo_sandbox_mode": is_demo_sandbox_mode(),
+        "cafe_ip": _get_live_cafe_ip(),
+        "detected_client_ip": _extract_trusted_client_ip(request),
+    }
+
+
+@router.post("/store/wifi-ip")
+def bind_store_wifi_ip(request: Request, payload: Optional[Dict[str, Any]] = None):
+    """Admin or Manager binds current network IP (or comma-separated multi-IP list) as authorized store WiFi."""
+    _require_store_roles(
+        request,
+        ("ADMIN", "MANAGER"),
+        "Chỉ Chủ quán (Admin) hoặc Quản lý ca (Manager) mới có quyền cập nhật IP WiFi quán.",
+    )
+    if is_demo_sandbox_mode():
+        raise HTTPException(
+            status_code=403,
+            detail="Bản Demo công khai tự mở chấm công giả lập và không lưu IP thật.",
+        )
+
+    try:
+        from services.attendance_service import set_current_cafe_ip
+    except ImportError:
+        from backend.services.attendance_service import set_current_cafe_ip
+
+    detected_ip = _extract_trusted_client_ip(request)
+    body = payload or {}
+    mode = str(body.get("mode") or "replace").strip().lower()
+    raw_target = str(body.get("cafe_ip") or "").strip() or detected_ip
+    candidate_parts = [p.strip() for p in raw_target.split(",") if p.strip()]
+    if not candidate_parts:
+        raise HTTPException(status_code=400, detail="Không xác định được địa chỉ IP WiFi.")
+    for part in candidate_parts:
+        try:
+            ipaddress.ip_address(part)
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"Địa chỉ IP WiFi '{part}' không hợp lệ.")
+
+    if mode == "append":
+        existing_raw = _get_live_cafe_ip()
+        existing_parts = [
+            p.strip()
+            for p in str(existing_raw).split(",")
+            if p.strip() and p.strip() != "127.0.0.1"
+        ]
+        merged = list(existing_parts)
+        for part in candidate_parts:
+            if part not in merged:
+                merged.append(part)
+        final_ips = merged[-5:]
+    else:
+        final_ips = list(dict.fromkeys(candidate_parts))[:5]
+
+    final_ip_str = ", ".join(final_ips)
+    set_current_cafe_ip(final_ip_str)
+    return {
+        "success": True,
+        "cafe_ip": final_ip_str,
+        "detected_client_ip": detected_ip,
+        "message": f"Đã cập nhật IP WiFi quán thành {final_ip_str}.",
     }
 
 
