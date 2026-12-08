@@ -505,7 +505,7 @@ export const EXACT_PHRASE_MAP = {
   "• TẠM GIỮ THƯỞNG": "• TẠM GIỮ THƯỞNG",
   "0 ca trễ": "0 ca trễ",
   "94% Đúng giờ": "94% Đúng giờ",
-  "Tăng Ca (OT)": "Tăng Ca (OT)",
+  "Tăng Ca (OT)": "Tăng Ca",
   "Quỹ Lương": "Quỹ Lương",
   "Thực chi tháng": "Thực chi tháng",
   "Chuyên Cần": "Chuyên Cần",

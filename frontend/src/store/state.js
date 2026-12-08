@@ -321,17 +321,6 @@ export function loadLedgers() {
     const sD = localStorage.getItem("deductionLedger_v1");
     state.deductionLedger = sD ? JSON.parse(sD) : {};
   } catch(e) { state.deductionLedger = {}; }
-
-  // Ensure default seed data for PHÁT Month 8 if not already present
-  if (!state.bonusLedger["8"]) state.bonusLedger["8"] = {};
-  if (!state.bonusLedger["8"]["PHÁT"]) {
-    state.bonusLedger["8"]["PHÁT"] = [{ id: "SEED-B-PHAT", date: "2026-08-28", amount: 200000, type: "bank", reason: "Thưởng quản lý ca" }];
-  }
-
-  if (!state.advanceLedger["8"]) state.advanceLedger["8"] = {};
-  if (!state.advanceLedger["8"]["PHÁT"]) {
-    state.advanceLedger["8"]["PHÁT"] = [{ id: "SEED-A-PHAT", date: "2026-08-16", amount: 200000, type: "cash", reason: "Ứng tiền mặt" }];
-  }
 }
 
 export async function syncLedgersFromServer(month = "9") {

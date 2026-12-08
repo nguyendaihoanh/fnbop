@@ -2,7 +2,7 @@
 
 > **REPOSITORY IDENTITY & HYGIENE GUARD (READ FIRST):**
 > - **Repository Identity:** Public Open-Source Core **`fnbop`** (`AGPL-3.0-only`, `https://github.com/nguyendaihoanh/fnbop`) — single-store self-hosted F&B WFM edition (`data/fnbop.db`).
-> - **STRICTLY ISOLATED FROM COMMERCIAL / INTERNAL EDITIONS:** Never mix private multi-tenant SaaS billing/control-plane logic or store-specific internal credentials/configs into this public OSS repository.
+> - **STRICTLY PURE OPEN-SOURCE COMMUNITY REPOSITORY (`AGPL-3.0-only`):** Never introduce commercial/proprietary licensing, SaaS multi-tenant billing/control-plane logic, external telemetry, or store-specific internal credentials/configs into this repository.
 > - **Clean Root Hygiene:** Keep release binaries (`*.dmg`, `*.zip`), local databases (`data/fnbop.db`), `.env` secrets, and temporary audit folders (`task_artifacts/`) out of the repository root (publish downloadable builds via GitHub Releases).
 >
 > **Quick Context for AI Agents & Engineers:** Read this file first before modifying code, running tests, or deploying `fnbop`.
@@ -58,7 +58,7 @@ fnbop/
 │   ├── API.md                 # RESTful API v1 endpoint reference
 │   └── DEPLOYMENT.md          # Standalone POS, Windows Service (NSSM), Docker & Hardware guide
 ├── scripts/                   # Quality gates, SQLite backup & maintenance scripts
-└── tests/                     # 477+ automated pytest & E2E verification tests
+└── tests/                     # 482+ automated pytest & E2E verification tests
     └── conftest.py            # Isolated sandbox fixtures (never mutates live data/fnbop.db)
 ```
 
@@ -96,7 +96,7 @@ bash scripts/install_git_hooks.sh
 # 2. Run SQL schema, OpenAPI route & launcher contract gate
 PYTHONPATH=.:backend .venv/bin/python scripts/audit_schema_contracts.py
 
-# 3. Run full automated test suite (477+ tests, sandboxed in /tmp)
+# 3. Run full automated test suite (482+ tests, sandboxed in /tmp)
 PYTHONPATH=.:backend .venv/bin/pytest tests/ -q --ignore=tests/test_live_system_readiness.py
 
 # 4. Rebuild frontend production bundle (if editing frontend/src/*, commit frontend/dist/*)

@@ -3,7 +3,7 @@
 **Project:** FnBOps — Open-Source F&B Workforce Management & Store Operations OS  
 **Copyright:** Copyright (C) 2026 Nguyen Dai Hoanh (VNAIGC) `<hoanh@vnaigc.com>`  
 **Primary License:** [GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)](LICENSE)  
-**Commercial Dual-Licensing:** Enterprise / OEM / Proprietary SaaS licenses are available directly from the copyright holder via `hoanh@vnaigc.com`.
+**Distribution Model:** 100% Free & Open-Source Community Software (`AGPL-3.0-only`, Local-First, No Paid Tier, No SaaS Hosting) — Maintainer contact: `hoanh@vnaigc.com`.
 
 ---
 

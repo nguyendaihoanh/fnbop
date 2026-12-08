@@ -39,7 +39,7 @@ export default {
   "ops.init_ontime_rate": "94% Đúng giờ",
   "ops.just_processed_count": "Vừa xử lý: {count}",
   "ops.kpi_late_summary": "{count} ca trễ",
-  "ops.kpi_ot": "Tăng Ca (OT)",
+  "ops.kpi_ot": "Tăng Ca",
   "ops.kpi_ot_sub": "Chiếm {pct}% quỹ lương",
   "ops.kpi_payroll": "Quỹ Lương",
   "ops.kpi_payroll_sub": "Thực chi tháng",

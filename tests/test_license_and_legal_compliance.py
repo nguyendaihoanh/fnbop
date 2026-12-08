@@ -121,7 +121,9 @@ def test_zero_external_cdn_and_strict_csp_headers(monkeypatch):
         lic_data = lic_resp.json()
         assert lic_data["spdx_license"] == "AGPL-3.0-only"
         assert "Nguyen Dai Hoanh" in lic_data["copyright_holder"]
-        assert lic_data["commercial_license_contact"] == "hoanh@vnaigc.com"
+        assert lic_data["maintainer_contact"] == "hoanh@vnaigc.com"
+        assert "commercial_license_contact" not in lic_data
+        assert not os.path.exists(os.path.join(PROJECT_ROOT, "COMMERCIAL_LICENSE.md"))
 
 
 def test_synced_macair_features_rlock_idempotency_and_my_schedule(tmp_path):

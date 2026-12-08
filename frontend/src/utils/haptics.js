@@ -4,9 +4,10 @@
 // Haptic Feedback & Web Push Subscription Utility (WFM)
 
 export function triggerHaptic(type = 'success') {
-  // Physical vibration for Android Chrome / compatible PWA
+  // Physical vibration for Android Chrome / compatible PWA (requires prior user activation)
   try {
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+    const hasActivation = (typeof navigator === 'undefined') || !navigator.userActivation || navigator.userActivation.hasBeenActive;
+    if (hasActivation && typeof navigator !== 'undefined' && navigator.vibrate) {
       if (type === 'tap' || type === 'micro' || type === 'tick') {
         navigator.vibrate(12);
       } else if (type === 'success') {

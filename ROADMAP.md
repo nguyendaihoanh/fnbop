@@ -1,38 +1,29 @@
-# FnBOps Development Roadmap
+# FnBOps Community Roadmap (Pure Open-Source)
 
-**Project:** `fnbop` — Open-Source F&B Operations & Workforce Management OS  
-**License:** GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) + Commercial Dual-Licensing ([`COMMERCIAL_LICENSE.md`](COMMERCIAL_LICENSE.md))  
-**Vision:** An edge-first, SaaS-ready operating system for coffee shops, restaurants, bars, and bakeries.
-
----
-
-## 1. Phase 1: Core Foundation & Storefront Operations [COMPLETED]
-- **Offline-First POS & 1-Touch Attendance:** SQLite WAL mode with physical WiFi Access Point BSSID and IP geofencing.
-- **Automated Payroll Engine:** Integer arithmetic calculation, progressive late discipline, 50% deduction safety cap.
-- **Thermal Payslip & Retina Card Generator:** ESC/POS, 1080x1440 PNG Card (VietQR), and A5 PDF dispatch using open-source `Inter v4.1 (SIL OFL-1.1)` fonts.
-- **8-Tier Quality Gates:** Full automated regression test suite (`440+` tests) covering RBAC, concurrency, schema contracts, legal compliance, and Real Chrome Headless E2E.
+**Project:** `fnbop` — Free & Open-Source F&B Workforce & Store Operations OS  
+**License:** `AGPL-3.0-only` (100% Free Community Software — No Paid Tiers, No Cloud SaaS)  
+**Scope:** Single-Store Local-First Edge POS & Mobile PWA (`data/fnbop.db`)
 
 ---
 
-## 2. Phase 2: SaaS Modularization & Multi-Tenant Core [COMPLETED]
-- **Physical Database-per-Tenant Isolation:** Central control DB with tenant-scoped connection pools.
-- **RESTful API v1 Standardization:** Unified endpoints for `/api/v1/attendance`, `/api/v1/roster`, `/api/v1/payroll`, `/api/v1/pos-closings`.
-- **Heuristic MRV & Kuhn's Augmenting Path Roster Engine:** Sub-50ms conflict-free scheduling with 64-bit bitmasks.
-- **Append-Only Immutable Ledgers:** Double-entry audit trails with reversal entries (`REVERSAL`).
-- **Responsive Mobile PWA & Desktop Kiosk:** Dark/Light theme design token architecture.
+## 1. Completed Foundation (`v1.0` – `v1.1`)
+
+- **Local-First Edge Architecture:** High-concurrency SQLite WAL (`data/fnbop.db`) with `busy_timeout = 30000ms`, zero external CDN dependencies (offline Solar Icons `CC BY 4.0`, Chart.js `MIT`, Inter `SIL OFL-1.1`), and zero telemetry ([`PRIVACY.md`](PRIVACY.md)).
+- **1-Touch WiFi Geofenced Attendance:** Smartphone PWA clock-in/out with WAN/LAN/BSSID checks, 3-tier progressive PIN brute-force lockouts, and POS heartbeat replay protection.
+- **Sub-50ms Automated Shift Roster:** MRV Heuristic + Kuhn's Augmenting Path (BFS-4) + 64-bit Bitmask conflict checks, Sunday auto-publish deadline, and 2-step peer shift swap.
+- **Immutable Append-Only Payroll Ledger (`so_cai_luong`):** Integer VND arithmetic, SQLite `BEFORE UPDATE`/`BEFORE DELETE` abort triggers, `REVERSAL` adjustment entries, 50% deduction cap, `.xlsx` payroll export, 1080x1440 Retina VietQR PNG cards, and A5 PDF generation.
+- **Zero-Prerequisite Cross-Platform Launchers (`v1.1`):**
+  - Windows 1-Click [`run_windows.bat`](run_windows.bat) with automatic Python `3.12.10` Embeddable bootstrap, LAN IP display, and UCRT `TZ` UTC-fallback guard.
+  - macOS [`run_mac.command`](run_mac.command) with multi-source Python `3.11+` discovery and Gatekeeper guidance.
+  - Ephemeral `DEMO_SANDBOX_MODE` for safe public UI evaluation.
+- **Automated Verification:** `482+` automated pytest & contract checks plus 8-tier Quality Gate with real Headless Chrome E2E verification.
 
 ---
 
-## 3. Phase 3: Hardware Ecosystem & Commercial Distribution [IN PROGRESS]
-- **1-Click Packaging & Distribution:**
-  - Standalone macOS (`run_mac.command`) and Windows POS (`run_windows.bat`) with auto-environment bootstrap.
-  - Production Docker Compose stack with Caddy automated SSL (Let's Encrypt).
-- **Interactive CLI Wizard (`fnbops`):**
-  - `fnbops init`: Interactive store configuration and master admin setup.
-  - `fnbops seed --preset [cafe|restaurant|boba]`: Realistic demo dataset generator.
-  - `fnbops backup`: Atomic online SQLite database backup.
-  - `fnbops serve`: High-concurrency Uvicorn server launcher.
-- **Hardware Integration Drivers:**
-  - ESC/POS LAN/USB thermal receipt printers (Port 9100).
-  - RJ11 cash drawer kick-out pulses (`\x1b\x70\x00\x19\xfa`).
-  - Automated POS Heartbeat watchdog and WAN IP syncer.
+## 2. Active Community Priorities (`v1.2+`)
+
+- **Interactive CLI Setup (`fnbops init` / `fnbops backup`):** Terminal wizard for configuring store shifts, WiFi geofence, and scheduled offline backups cleanly without manual JSON/SQL edits.
+- **In-App Backup & Restore UI:** 1-click download/verify of hot SQLite snapshots (`sqlite3.Connection.backup`) directly from the Admin Settings drawer for non-technical store owners.
+- **mDNS Friendly Store URL Polish:** Improved zero-config `http://fnbops.local:8100` advertisement across Windows mDNS / macOS Bonjour so staff do not need to re-type LAN IPs.
+- **Printer & Hardware Profiles:** Community presets for popular USB / TCP-`9100` K58/K80 thermal printers and RJ11 cash drawer pulse timings.
+- **Storefront Translations:** Expanding bilingual UI completeness across community-contributed locales (`EN`, `VI`, and contributor PRs).

@@ -178,8 +178,9 @@
       display: flex !important;
       align-items: center !important;
       gap: 5px !important;
-      flex: 0 1 auto !important;
+      flex: 1 1 0 !important;
       min-width: 0 !important;
+      overflow: hidden !important;
       white-space: nowrap !important;
     }
 
@@ -188,8 +189,8 @@
       align-items: center !important;
       justify-content: center !important;
       color: var(--accent-coral) !important;
-      width: 19px !important;
-      height: 19px !important;
+      width: 18px !important;
+      height: 18px !important;
       flex-shrink: 0 !important;
     }
 
@@ -199,9 +200,11 @@
       font-weight: 700 !important;
       letter-spacing: -0.02em !important;
       white-space: nowrap !important;
-      overflow: visible !important;
-      max-width: none !important;
-      flex-shrink: 0 !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      min-width: 0 !important;
+      flex: 0 1 auto !important;
+      max-width: 100% !important;
     }
 
     .brand-badge {
@@ -416,23 +419,32 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 4px;
       margin-bottom: 6px;
+      min-width: 0;
     }
     .pulse-card-header-left {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 11px;
       font-weight: 700;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .pulse-card-header-left .bento-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .pulse-icon-box {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
+      font-size: 11px;
       flex-shrink: 0;
     }
     .pulse-chevron {
@@ -473,15 +485,15 @@
     }
 
     .pulse-status-pill {
-      font-size: 9.5px !important;
+      font-size: 8.5px !important;
       font-weight: 700;
-      padding: 1.5px 5px !important;
+      padding: 1.5px 4.5px !important;
       border-radius: 8px;
       white-space: nowrap !important;
       flex-shrink: 0 !important;
       display: inline-flex;
       align-items: center;
-      gap: 2.5px;
+      gap: 2px;
     }
     .pulse-status-pill.normal {
       background: var(--c-green-bg);
@@ -496,7 +508,7 @@
     .pulse-submetrics-row {
       display: grid !important;
       grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      gap: 3px !important;
+      gap: 2px !important;
       padding-top: 6px !important;
       border-top: 1px solid var(--border-divider) !important;
       margin-bottom: 6px !important;
@@ -511,11 +523,11 @@
       overflow: hidden !important;
     }
     .pulse-submetric-lbl {
-      font-size: 8px !important;
+      font-size: 7.5px !important;
       color: var(--text-faint) !important;
       font-weight: 600 !important;
       text-transform: uppercase !important;
-      letter-spacing: 0.01em !important;
+      letter-spacing: 0 !important;
       white-space: nowrap !important;
       overflow: hidden !important;
       text-overflow: ellipsis !important;
@@ -1237,7 +1249,7 @@
                 <span class="bento-label">Quỹ Lương</span>
               </div>
               <div class="pulse-card-header-right">
-                <span class="pulse-status-pill normal" id="pillTotalPay"><iconify-icon icon="solar:check-circle-bold" width="11" height="11"></iconify-icon> Định mức</span>
+                <span class="pulse-status-pill normal" id="pillTotalPay"><iconify-icon icon="solar:check-circle-bold" width="9" height="9"></iconify-icon> Định mức</span>
               </div>
             </div>
             <div class="pulse-card-sublabel" id="momPayTrend">Lương công gộp <span id="subTargetPay"></span></div>
@@ -1267,10 +1279,10 @@
                 <span class="pulse-icon-box" style="background: rgba(255, 59, 48, 0.12); color: #ff3b30;">
                   <iconify-icon icon="solar:alarm-bold"></iconify-icon>
                 </span>
-                <span class="bento-label">Tăng Ca (OT)</span>
+                <span class="bento-label">Tăng Ca</span>
               </div>
               <div class="pulse-card-header-right">
-                <span class="pulse-status-pill normal" id="pillOTCost"><iconify-icon icon="solar:check-circle-bold" width="11" height="11"></iconify-icon> Đã duyệt</span>
+                <span class="pulse-status-pill normal" id="pillOTCost"><iconify-icon icon="solar:check-circle-bold" width="9" height="9"></iconify-icon> Đã duyệt</span>
               </div>
             </div>
             <div class="pulse-card-sublabel" id="momOTSub">Chiếm 0% quỹ lương</div>
@@ -1303,7 +1315,7 @@
                 <span class="bento-label">Tổng Ca</span>
               </div>
               <div class="pulse-card-header-right">
-                <span class="pulse-status-pill normal" id="pillTotalShifts"><iconify-icon icon="solar:check-circle-bold" width="11" height="11"></iconify-icon> 100%</span>
+                <span class="pulse-status-pill normal" id="pillTotalShifts"><iconify-icon icon="solar:check-circle-bold" width="9" height="9"></iconify-icon> 100%</span>
               </div>
             </div>
             <div class="pulse-card-sublabel" id="subTargetShifts">Đã hoàn thành</div>
@@ -1336,7 +1348,7 @@
                 <span class="bento-label">Chuyên Cần</span>
               </div>
               <div class="pulse-card-header-right">
-                <span class="pulse-status-pill normal" id="pillAttendance"><iconify-icon icon="solar:check-circle-bold" width="11" height="11"></iconify-icon> Chuẩn</span>
+                <span class="pulse-status-pill normal" id="pillAttendance"><iconify-icon icon="solar:check-circle-bold" width="9" height="9"></iconify-icon> Chuẩn</span>
               </div>
             </div>
             <div class="pulse-card-sublabel" id="valLateSummary">0 ca trễ</div>
@@ -3686,7 +3698,7 @@
       if (kpiPay && typeof t === 'function') kpiPay.textContent = t('ops.kpi_payroll') || 'Quỹ Lương Tổng';
 
       const kpiOT = document.querySelector('#bentoCardOT .bento-label');
-      if (kpiOT && typeof t === 'function') kpiOT.textContent = t('ops.kpi_ot') || 'Tăng Ca (OT)';
+      if (kpiOT && typeof t === 'function') kpiOT.textContent = t('ops.kpi_ot') || 'Tăng Ca';
 
       const kpiShifts = document.querySelector('#bentoCardShifts .bento-label');
       if (kpiShifts && typeof t === 'function') kpiShifts.textContent = t('ops.kpi_shifts') || 'Tổng Ca';

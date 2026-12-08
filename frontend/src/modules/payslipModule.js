@@ -722,6 +722,12 @@ export async function loadStaffSoCaiLuong(staffName, m) {
   const token = localStorage.getItem('vnaigc_jwt');
   if (!token) return;
 
+  const role = String(state.currentRole || localStorage.getItem('vnaigc_role') || 'STAFF').toUpperCase();
+  if (role === 'STAFF') {
+    container.innerHTML = '<div style="font-size:11.5px; color:var(--text-muted); text-align:center; padding:10px 0;">Chưa có bút toán điều chỉnh nào trong kỳ này.</div>';
+    return;
+  }
+
   const monthParam = (m && m !== 'all') ? `&month=${m}` : '';
   const url = `/api/v1/cc/admin/so-cai-luong?staff_name=${encodeURIComponent(staffName || '')}${monthParam}`;
 

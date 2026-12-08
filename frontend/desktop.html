@@ -6,6 +6,8 @@
     <title>FnBOps — Desktop Dashboard</title>
     <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+    <script src="vendor/iconify-icon.min.js"></script>
+    <script src="vendor/solar-icons-bundle.js"></script>
     <!-- Chart.js (Self-hosted Offline Vendor Bundle - MIT License) -->
     <script src="vendor/chart.umd.min.js"></script>
     <link rel="stylesheet" href="style.css?v=20260923_phan_ca">
@@ -38,20 +40,20 @@
     <!-- Dashboard Content -->
     <header class="header">
         <div class="h-left">
-            <h1>F&B Executive</h1>
-            <span class="badge">FNBOPS / WFM</span>
+            <h1 style="white-space: nowrap;">FnBOps Executive</h1>
+            <span class="badge" style="white-space: nowrap;">WFM OS</span>
         </div>
-        <div class="h-right" style="display: flex; gap: 12px; align-items: center;">
-            <a href="index.html" class="btn-primary" style="background: var(--accent-neutral-bg, #F5EAE1); color: var(--text-primary); text-decoration: none; padding: 6px 12px; font-size: 13px; font-weight: 700; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;">📱 Bản Mobile</a>
-            <a href="monthly-report.html" id="btnMonthlyReportDesktop" class="btn-primary" style="background: var(--bg-panel, #FFFFFF); color: var(--text-primary); border: 1px solid var(--border); text-decoration: none; padding: 6px 12px; font-size: 13px; font-weight: 700; border-radius: 8px; display: none; align-items: center; gap: 6px;">📊 Báo Cáo Tháng</a>
-            <button id="btnThemeToggleDesktop" class="btn-primary" style="background: var(--accent-neutral-bg, #F5EAE1); color: var(--text-primary); border: 1px solid var(--border); padding: 6px 10px; font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Chuyển chế độ Sáng / Tối">
-                <span id="themeToggleIconDesktop">🌙</span>
+        <div class="h-right" style="display: flex; gap: 8px; align-items: center; flex-wrap: nowrap;">
+            <a href="index.html" class="btn-primary" style="background: var(--accent-neutral-bg, #F5EAE1); color: var(--text-primary); text-decoration: none; height: 36px; padding: 0 12px; font-size: 12.5px; font-weight: 700; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;"><iconify-icon icon="solar:smartphone-bold" width="15"></iconify-icon> Bản Mobile</a>
+            <a href="monthly-report.html" id="btnMonthlyReportDesktop" class="btn-primary" style="background: var(--bg-panel, #FFFFFF); color: var(--text-primary); border: 1px solid var(--border); text-decoration: none; height: 36px; padding: 0 12px; font-size: 12.5px; font-weight: 700; border-radius: 10px; display: none; align-items: center; gap: 6px; white-space: nowrap;"><iconify-icon icon="solar:chart-2-bold" width="15"></iconify-icon> Báo Cáo Tháng</a>
+            <button id="btnThemeToggleDesktop" class="btn-primary" style="background: var(--accent-neutral-bg, #F5EAE1); color: var(--text-primary); border: 1px solid var(--border); height: 36px; width: 36px; padding: 0; font-size: 14px; font-weight: 700; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;" title="Chuyển chế độ Sáng / Tối">
+                <iconify-icon id="themeToggleIconDesktop" icon="solar:moon-bold" width="16"></iconify-icon>
             </button>
-            <button id="btnAdminStaffDesktop" class="btn-primary" style="background: var(--accent-emerald, #0D9488); display: none; align-items: center; gap: 6px;">🔑 Quản Lý PIN</button>
-            <button id="btnAdminLockoutsDesktop" class="btn-primary" style="background: #e11d48; display: none; align-items: center; gap: 6px;">🛡️ Mở Khóa Đăng Nhập</button>
-            <button id="btnOpenEval" class="btn-primary" style="background: var(--accent-coral);">ĐÁNH GIÁ</button>
-            <select id="monthFilter" class="month-select"></select>
-            <button id="btnLogoutDesktop" class="btn-primary" style="background: transparent; border: 1px solid var(--border); color: var(--text-secondary); padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;">🚪 Đăng Xuất</button>
+            <button id="btnAdminStaffDesktop" class="btn-primary" style="background: var(--accent-emerald, #0D9488); height: 36px; padding: 0 12px; font-size: 12.5px; border-radius: 10px; display: none; align-items: center; gap: 6px; white-space: nowrap;"><iconify-icon icon="solar:key-minimalistic-bold" width="15"></iconify-icon> Quản Lý PIN</button>
+            <button id="btnAdminLockoutsDesktop" class="btn-primary" style="background: #e11d48; height: 36px; padding: 0 12px; font-size: 12.5px; border-radius: 10px; display: none; align-items: center; gap: 6px; white-space: nowrap;"><iconify-icon icon="solar:shield-check-bold" width="15"></iconify-icon> Mở Khóa</button>
+            <button id="btnOpenEval" class="btn-primary" style="background: var(--accent-coral); height: 36px; padding: 0 14px; font-size: 12.5px; border-radius: 10px; white-space: nowrap;">ĐÁNH GIÁ</button>
+            <select id="monthFilter" class="month-select" style="height: 36px;"></select>
+            <button id="btnLogoutDesktop" class="btn-primary" style="background: transparent; border: 1px solid var(--border); color: var(--text-secondary); height: 36px; padding: 0 12px; font-size: 12px; font-weight: 600; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;"><iconify-icon icon="solar:logout-2-bold" width="14"></iconify-icon> Đăng Xuất</button>
         </div>
     </header>
 
@@ -716,7 +718,7 @@
             document.documentElement.setAttribute('data-theme', theme);
             localStorage.setItem('fnbops_theme', theme);
             const icon = document.getElementById('themeToggleIconDesktop');
-            if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+            if (icon) icon.setAttribute('icon', theme === 'dark' ? 'solar:sun-2-bold' : 'solar:moon-bold');
         }
         const currentDesktopTheme = localStorage.getItem('fnbops_theme') || 
             (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');

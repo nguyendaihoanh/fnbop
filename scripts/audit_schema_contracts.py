@@ -240,6 +240,7 @@ def audit_license_and_legal_compliance() -> int:
 
     license_file = os.path.join(PROJECT_ROOT, "LICENSE")
     commercial_file = os.path.join(PROJECT_ROOT, "COMMERCIAL_LICENSE.md")
+    privacy_file = os.path.join(PROJECT_ROOT, "PRIVACY.md")
     notices_file = os.path.join(PROJECT_ROOT, "THIRD_PARTY_NOTICES.md")
     security_file = os.path.join(PROJECT_ROOT, "SECURITY.md")
     pyproject_file = os.path.join(PROJECT_ROOT, "pyproject.toml")
@@ -272,14 +273,11 @@ def audit_license_and_legal_compliance() -> int:
     if not os.path.exists(os.path.join(PROJECT_ROOT, "TRADEMARKS.md")):
         issues.append("TRADEMARKS.md: Missing trademark policy for the FnBOps name and logo")
 
-    if not os.path.exists(commercial_file):
-        issues.append("COMMERCIAL_LICENSE.md: Missing dual-licensing & anti-rebranding policy file")
-    else:
-        with open(commercial_file, "r", encoding="utf-8") as f:
-            comm_text = f.read()
-        for req_comm in ("AGPL-3.0-only", "Nguyen Dai Hoanh", "4101699631", "hoanh@vnaigc.com"):
-            if req_comm not in comm_text:
-                issues.append(f"COMMERCIAL_LICENSE.md: Missing required legal token '{req_comm}'")
+    if os.path.exists(commercial_file):
+        issues.append("COMMERCIAL_LICENSE.md: Must be removed (pure AGPL-3.0-only community repository)")
+
+    if not os.path.exists(privacy_file):
+        issues.append("PRIVACY.md: Missing local-first zero-telemetry data sovereignty policy file")
 
     if not os.path.exists(notices_file):
         issues.append("THIRD_PARTY_NOTICES.md: Missing third-party attribution file")

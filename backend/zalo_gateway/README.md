@@ -46,7 +46,7 @@ docker run -p 127.0.0.1:8177:8177 -v $(pwd)/data/zalo_session:/app/data/zalo_ses
   - Hỗ trợ xác thực khóa nội bộ qua biến môi trường `ZALO_GATEWAY_TOKEN` (Header `X-Zalo-Gateway-Token`).
   - Thư mục phiên `data/zalo_session/` được thiết lập quyền hạn chế `0700` và tệp `session.json` ở mức `0600`.
 - **Giấy phép & Ranh giới Tích hợp Bên Thứ 3 (`AGPL-3.0-only` + IPC Boundary):**
-  - Mã nguồn `backend/zalo_gateway/` thuộc bản quyền `Copyright (C) 2026 Nguyen Dai Hoanh (VNAIGC)` và phát hành theo giấy phép **`AGPL-3.0-only`** (hoặc Giấy phép Thương mại qua `hoanh@vnaigc.com`). Mọi hành vi sửa đổi trực tiếp `server.js` để cung cấp dịch vụ mạng phải công khai mã nguồn theo Điều 13 `AGPL-3.0`.
+  - Mã nguồn `backend/zalo_gateway/` thuộc bản quyền `Copyright (C) 2026 Nguyen Dai Hoanh (VNAIGC)` và phát hành thuần mã nguồn mở theo giấy phép **`AGPL-3.0-only`**. Mọi hành vi sửa đổi trực tiếp `server.js` để cung cấp dịch vụ mạng phải công khai mã nguồn theo Điều 13 `AGPL-3.0`.
   - **Ranh giới Adapter độc lập:** `FnBOps` Core giao tiếp với cổng nhắn tin hoàn toàn qua giao thức chuẩn HTTP JSON (`ZALO_GATEWAY_URL`). Nếu bên thứ ba tự xây dựng độc lập từ đầu một dịch vụ Zalo Official Account (OA) / Zalo Cloud ZNS riêng và kết nối qua HTTP JSON mà không sao chép hay sửa đổi mã nguồn `FnBOps`, dịch vụ độc lập đó không bị ràng buộc bởi `AGPL-3.0`.
 - **Miễn trừ Trách nhiệm Nền tảng, Nhãn hiệu & Dữ liệu Cá nhân:**
   - **"Zalo"** là nhãn hiệu đã đăng ký của **Công ty Cổ phần VNG (VNG Corporation)**. Dự án `FnBOps` và `VNAIGC` hoàn toàn độc lập, không có sự liên kết, tài trợ hay chứng thực từ VNG/Zalo.

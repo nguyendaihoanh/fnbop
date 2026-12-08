@@ -8,12 +8,12 @@
 
 Cảm ơn bạn đã quan tâm đến việc đóng góp cho dự án **FnBOps**! Chúng tôi hoan nghênh mọi đóng góp từ cộng đồng nhằm xây dựng một nền tảng vận hành và quản lý nhân sự F&B mã nguồn mở, mạnh mẽ, an toàn và chuẩn quốc tế.
 
-Dự án được phát hành theo mô hình **Cấp phép Kép (Dual-Licensing)**: mã nguồn mở cộng đồng theo giấy phép [GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)](LICENSE) và giấy phép Thương mại / Doanh nghiệp (`Commercial License` qua `hoanh@vnaigc.com`).
+Dự án được phát hành thuần **Mã nguồn mở Cộng đồng** (100% Free & Open-Source, không bán gói thương mại) theo giấy phép [GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)](LICENSE).
 
-### Thỏa Thuận Đóng Góp Mã Nguồn (Contributor License Agreement — CLA)
+### Thỏa Thuận Đóng Góp Mã Nguồn (Developer Certificate of Origin — Inbound = Outbound AGPL-3.0-only)
 Khi gửi Pull Request, bản vá hoặc bất kỳ đóng góp nào vào dự án `FnBOps`, bạn xác nhận và đồng ý với các điều khoản sau:
 1. **Quyền sở hữu gốc (Developer Certificate of Origin):** Đóng góp là tác phẩm gốc do chính bạn tạo ra (hoặc bạn có đầy đủ thẩm quyền pháp lý từ tổ chức/công ty chủ quản để đóng góp), và không xâm phạm bản quyền, bằng sáng chế hay bí mật thương mại của bất kỳ bên thứ ba nào.
-2. **Giữ quyền tác giả & Cấp phép song song (CLA Grant):** Bạn vẫn giữ nguyên quyền tác giả đối với phần đóng góp của mình; đồng thời bạn cấp cho chủ sở hữu dự án — **Nguyen Dai Hoanh (VNAIGC)** (`hoanh@vnaigc.com`) — một giấy phép vĩnh viễn, trên phạm vi toàn cầu, không độc quyền, miễn phí bản quyền (royalty-free), không thể hủy ngang trên quyền tác giả và bằng sáng chế liên quan để sử dụng, sửa đổi, phân phối lại và cấp phép lại phần đóng góp đó dưới cả giấy phép mã nguồn mở **`AGPL-3.0-only`** lẫn các **Giấy phép Thương mại / OEM** của dự án, với cam kết phiên bản cộng đồng của `FnBOps` luôn được duy trì mã nguồn mở.
+2. **Giữ quyền tác giả & Phát hành theo AGPL-3.0-only (Inbound = Outbound):** Bạn vẫn giữ nguyên quyền tác giả đối với phần đóng góp của mình và đồng ý phát hành phần đóng góp đó cho dự án và cộng đồng dưới giấy phép **`AGPL-3.0-only`** cùng các điều khoản ghi công tại [`NOTICE`](NOTICE). Toàn bộ mã nguồn `FnBOps` luôn được duy trì 100% mã nguồn mở.
 
 ---
 
@@ -113,7 +113,7 @@ Hệ thống FnBOps được thiết kế theo nguyên tắc phân tầng rõ r�
 Trước khi gửi bất kỳ đóng góp nào, bạn phải đảm bảo toàn bộ bộ kiểm thử chạy thành công 100%:
 
 ### Kiểm thử Backend (Pytest)
-Hệ thống bao gồm hơn 380 bài kiểm thử tự động bao quát logic chấm công, tính lương, phân ca và an ninh:
+Hệ thống bao gồm hơn `482+` bài kiểm thử tự động bao quát logic chấm công, tính lương, phân ca và an ninh:
 ```bash
 JWT_SECRET_KEY=test_secret_key_12345678901234567890 PYTHONPATH=.:backend pytest tests/
 ```
@@ -171,12 +171,12 @@ Các tiền tố hợp lệ:
 
 Thank you for your interest in contributing to **FnBOps**! We welcome all contributions to make this open-source F&B operations, intelligent scheduling, and automated payroll management platform robust, secure, and production-ready.
 
-This project is published under a **Dual-Licensing** model: community open-source under the [GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)](LICENSE) and Commercial / Enterprise licensing (`hoanh@vnaigc.com`).
+This project is published as **100% Free & Open-Source Community Software** (no commercial tier or hosted SaaS) under the [GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)](LICENSE).
 
-### Contributor License Agreement (CLA)
+### Contributor Agreement (Developer Certificate of Origin — Inbound = Outbound AGPL-3.0-only)
 By submitting a Pull Request, patch, or other contribution to `FnBOps`, you certify and agree that:
 1. **Developer Certificate of Origin:** Your contribution is your original creation (or you have full legal authority from your employer to submit it) and does not infringe any third-party copyright, patent, or trade secret.
-2. **Copyright Retention & Dual-Licensing Grant:** You retain ownership of your copyright while granting the project copyright holder — **Nguyen Dai Hoanh (VNAIGC)** (`hoanh@vnaigc.com`) — a perpetual, worldwide, non-exclusive, royalty-free, irrevocable copyright and patent license to reproduce, modify, redistribute, and relicense your contribution under both **`AGPL-3.0-only`** and commercial/enterprise licenses, with the commitment that the community edition of `FnBOps` remains open-source.
+2. **Copyright Retention & AGPL-3.0-only Licensing (Inbound = Outbound):** You retain ownership of your copyright and agree that your contribution is licensed to the project and all downstream recipients under **`AGPL-3.0-only`** and the attribution notices in [`NOTICE`](NOTICE). `FnBOps` remains 100% open-source community software.
 
 ---
 

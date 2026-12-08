@@ -315,8 +315,9 @@ export function switchTab(tabKey) {
   }
   state.currentTabKey = tabKey;
 
-  // Native Tactile Haptics
-  if (typeof window !== "undefined" && window.navigator && typeof window.navigator.vibrate === "function") {
+  // Native Tactile Haptics (guard against pre-gesture browser intervention warnings)
+  const hasAct = (typeof navigator === "undefined") || !navigator.userActivation || navigator.userActivation.hasBeenActive;
+  if (hasAct && typeof window !== "undefined" && window.navigator && typeof window.navigator.vibrate === "function") {
     try { window.navigator.vibrate(8); } catch (_) {}
   }
 

@@ -1,6 +1,6 @@
 FnBOps (fnbop) - Open-Source F&B Workforce Management & Store Operations
 Copyright (C) 2026 Nguyen Dai Hoanh <hoanh@vnaigc.com>
-Commercial licensing entity: VNAIGC DRONE & TECH CO., LTD
+Maintainer / Organization: VNAIGC DRONE & TECH CO., LTD
   (CONG TY TNHH THIET BI BAY VA CONG NGHE VNAIGC), Enterprise/Tax ID 4101699631
 Official source: https://github.com/nguyendaihoanh/fnbop
 
@@ -40,13 +40,13 @@ the following additional terms apply to all files of this program:
     are allowed.
 
 ---------------------------------------------------------------------------
-COMMERCIAL LICENSE
+DISTRIBUTION MODEL & ZERO CLOUD SAAS
 ---------------------------------------------------------------------------
 
-If you cannot comply with AGPL-3.0-only (for example: closed-source
-distribution, hosted SaaS without publishing your modifications, OEM
-bundling, or selling under your own brand), a separate commercial license
-is available. See COMMERCIAL_LICENSE.md or contact hoanh@vnaigc.com.
+FnBOps is distributed strictly as 100% Free & Open-Source Community
+Software under AGPL-3.0-only. Neither the author nor VNAIGC operates a
+hosted commercial SaaS or collects store/employee personal data. See
+PRIVACY.md for full Local-First data sovereignty details.
 
 ---------------------------------------------------------------------------
 THIRD-PARTY COMPONENTS

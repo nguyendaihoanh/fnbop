@@ -75,7 +75,7 @@ Every HTTP response includes strict Zero-CDN `Content-Security-Policy` headers a
 - **`GET /api/v1/cc/pos/closing/latest` & `GET /api/v1/cc/pos/closing/history`**: Query POS cash closing records.
 - **`POST /api/v1/cc/evaluations` & `GET /api/v1/cc/evaluations`**: Manage staff reward/penalty evaluations.
 - **`GET /health` & `GET /api/v1/main/ping`**: Liveness and readiness probes.
-- **`GET /api/v1/license` (alias `/api/v1/cc/license`)**: Public copyright ownership, `AGPL-3.0-only` Section 7(b) & Section 13 compliance verification, and Commercial Dual-Licensing metadata.
+- **`GET /api/v1/license` (alias `/api/v1/cc/license`)**: Public copyright ownership, `AGPL-3.0-only` Section 7(b) & Section 13 compliance verification, and pure open-source Local-First distribution metadata.
 
 ---
 
@@ -98,4 +98,4 @@ Authorization: Bearer <JWT_ACCESS_TOKEN>
 | **Chấm công & Nhịp tim POS** | `POST /api/v1/cc/attendance/checkin`<br>`POST /api/v1/cc/attendance/checkout`<br>`POST /api/v1/cc/attendance/pos/heartbeat` | Kiểm tra Geofence IP WAN của quán / dải mạng `/24` / BSSID trước khi cho phép vào ca; nhận nhịp tim POS định kỳ (chống Replay Attack quá 120 giây). |
 | **Xếp ca AI & Đổi ca** | `GET /api/v1/cc/roster/week`<br>`GET /api/v1/cc/roster/my-schedule`<br>`POST /api/v1/cc/roster/auto-fill`<br>`POST /api/v1/cc/roster/peer-swap/respond` | Xếp lịch tuần tự động bằng thuật toán **MRV + Kuhn's Augmenting Path (BFS-4) + Bitmask 64-bit** (`<50ms`), khóa chống Deadlock bằng `threading.RLock()`, tự động chốt lịch lúc 12:00 trưa Chủ Nhật và hỗ trợ đổi ca chéo 2 bước. |
 | **Sổ cái Lương & Giải ngân** | `GET /api/v1/cc/payroll/summary`<br>`POST /api/v1/cc/payroll/ledger`<br>`GET /api/v1/cc/notifications/preview-payslip-card` | Tính lương số nguyên VNĐ, ghi sổ cái bất biến `so_cai_luong` (Triggers cấm `UPDATE`/`DELETE`, chống ghi đúp qua `idempotency_key`), xuất thẻ ảnh Retina kèm VietQR và PDF A5 bằng font `Inter v4.1`. |
-| **Chốt két POS & Bản quyền** | `POST /api/v1/cc/pos/daily-closing`<br>`GET /api/v1/license`<br>`GET /health` | Đối soát tiền mặt/chuyển khoản/chi phí cuối ca (chống giả mạo người nộp và khóa biên bản đã duyệt); truy vấn thông tin bản quyền pháp lý `AGPL-3.0-only` & `Commercial License`. |
+| **Chốt két POS & Bản quyền** | `POST /api/v1/cc/pos/daily-closing`<br>`GET /api/v1/license`<br>`GET /health` | Đối soát tiền mặt/chuyển khoản/chi phí cuối ca (chống giả mạo người nộp và khóa biên bản đã duyệt); truy vấn thông tin bản quyền pháp lý `AGPL-3.0-only` & `PRIVACY.md`. |

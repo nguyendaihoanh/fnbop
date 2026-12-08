@@ -295,22 +295,23 @@ def health_check():
 @app.get("/api/v1/cc/license")
 def get_license_and_copyright_info():
     """
-    Returns authoritative copyright ownership, AGPL-3.0-only Section 7(b) & Section 13 compliance terms,
-    and commercial dual-licensing contact metadata.
+    Returns authoritative copyright ownership and AGPL-3.0-only Section 7(b) & Section 13 compliance metadata.
     """
     return {
         "project": "FnBOps — F&B Workforce Management & Store Operations OS",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "spdx_license": "AGPL-3.0-only",
         "license_name": "GNU Affero General Public License v3.0 only",
         "copyright_holder": "Nguyen Dai Hoanh (VNAIGC — VNAIGC DRONE & TECH CO., LTD)",
         "copyright_year": 2026,
-        "commercial_license_contact": "hoanh@vnaigc.com",
+        "maintainer_contact": "hoanh@vnaigc.com",
+        "distribution_model": "100% Open-Source Community Edition (AGPL-3.0-only, Local-First, No Commercial SaaS)",
         "source_repository": "https://github.com/nguyendaihoanh/fnbop",
         "agpl_section_7b_attribution_required": True,
         "agpl_section_13_network_source_disclosure_required": True,
         "additional_terms": "NOTICE (AGPL-3.0 Section 7(b) attribution, 7(c) modified-version marking, 7(e) no trademark grant)",
         "trademark_policy": "TRADEMARKS.md",
+        "privacy_policy": "PRIVACY.md",
         "vn_ip_law_protection": "Protected as a computer program under Article 14, Article 22, and Article 28 of the Vietnam Intellectual Property Law (as amended in 2022) and Decree 17/2023/ND-CP.",
     }
 

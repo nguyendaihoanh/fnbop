@@ -960,7 +960,8 @@ export async function executeRosterAutoFill() {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.textContent = (state.currentWeekPage === -1) ? '⚡ Xếp Ca Tuần Tới' : '⚡ Xếp Ca Tuần Này';
+      const autoLabel = (state.currentWeekPage === -1) ? 'Xếp Ca Tuần Tới' : 'Xếp Ca Tuần Này';
+      btn.innerHTML = `<iconify-icon icon="solar:bolt-bold" width="13" style="vertical-align:-2px;"></iconify-icon> ${autoLabel}`;
     }
     if (btnConfirm) {
       btnConfirm.disabled = false;
@@ -1019,7 +1020,8 @@ export async function handleClonePreviousWeek() {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.textContent = isNext ? '📋 Sao Chép Tuần Này' : '📋 Sao Chép Tuần Trước';
+      const cloneLabel = isNext ? 'Sao Chép Tuần Này' : 'Sao Chép Tuần Trước';
+      btn.innerHTML = `<iconify-icon icon="solar:copy-bold" width="13" style="vertical-align:-2px;"></iconify-icon> ${cloneLabel}`;
     }
   }
 }
@@ -2042,13 +2044,13 @@ export function renderTabRoster() {
     if (state.currentWeekPage === -1) {
       if (btnAuto) {
         btnAuto.disabled = false;
-        btnAuto.textContent = '⚡ Xếp Ca Tuần Tới';
+        btnAuto.innerHTML = '<iconify-icon icon="solar:bolt-bold" width="13" style="vertical-align:-2px;"></iconify-icon> Xếp Ca Tuần Tới';
         btnAuto.title = 'Tự động xếp lịch làm việc cho tuần tới';
       }
       if (btnClone) {
         btnClone.style.display = 'inline-block';
         btnClone.disabled = false;
-        btnClone.textContent = '📋 Sao Chép Tuần Này';
+        btnClone.innerHTML = '<iconify-icon icon="solar:copy-bold" width="13" style="vertical-align:-2px;"></iconify-icon> Sao Chép Tuần Này';
         btnClone.title = 'Sao chép toàn bộ phân ca từ tuần này sang tuần tới';
       }
       if (btnPub) {
@@ -2058,13 +2060,13 @@ export function renderTabRoster() {
     } else if (state.currentWeekPage === 0) {
       if (btnAuto) {
         btnAuto.disabled = false;
-        btnAuto.textContent = '⚡ Xếp Ca Tuần Này';
+        btnAuto.innerHTML = '<iconify-icon icon="solar:bolt-bold" width="13" style="vertical-align:-2px;"></iconify-icon> Xếp Ca Tuần Này';
         btnAuto.title = 'Tự động xếp lịch làm việc cho tuần này';
       }
       if (btnClone) {
         btnClone.style.display = 'inline-block';
         btnClone.disabled = false;
-        btnClone.textContent = '📋 Sao Chép Tuần Trước';
+        btnClone.innerHTML = '<iconify-icon icon="solar:copy-bold" width="13" style="vertical-align:-2px;"></iconify-icon> Sao Chép Tuần Trước';
         btnClone.title = 'Sao chép toàn bộ phân ca từ tuần trước sang tuần này';
       }
       if (btnPub) {
