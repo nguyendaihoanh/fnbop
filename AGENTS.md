@@ -24,10 +24,13 @@
 ```text
 fnbop/
 ├── AGENTS.md                  # AI Agent & Developer technical guide (this file)
+├── CLAUDE.md                  # Autonomous AI Agent fast-start & invariants
+├── llms.txt                   # Machine-readable install & context guide for LLMs
+├── PRIVACY.md                 # Local-first zero-telemetry & data law boundary
 ├── .cursorrules               # Strict Frontend UI/UX, Solar Icons & CSS token rules
 ├── README.md                  # Bilingual (EN/VI) project overview & quickstart
-├── run_mac.command            # 1-Click macOS native launcher (auto venv + pip + browser)
-├── run_windows.bat            # 1-Click Windows POS launcher (supports .venv & python_runtime)
+├── run_mac.command            # 1-Click macOS native launcher (auto Python >=3.11 + venv + browser)
+├── run_windows.bat            # 1-Click Windows POS launcher (python_runtime, py -3, .venv)
 ├── backend/
 │   ├── main.py                # FastAPI application entrypoint, middleware & lifespan worker
 │   ├── routers/               # REST API routers (fnb_ops, attendance, roster, pos_closing, excel_routes...)
@@ -55,7 +58,7 @@ fnbop/
 │   ├── API.md                 # RESTful API v1 endpoint reference
 │   └── DEPLOYMENT.md          # Standalone POS, Windows Service (NSSM), Docker & Hardware guide
 ├── scripts/                   # Quality gates, SQLite backup & maintenance scripts
-└── tests/                     # 440+ automated pytest & E2E verification tests
+└── tests/                     # 477+ automated pytest & E2E verification tests
     └── conftest.py            # Isolated sandbox fixtures (never mutates live data/fnbop.db)
 ```
 
@@ -93,7 +96,7 @@ bash scripts/install_git_hooks.sh
 # 2. Run SQL schema, OpenAPI route & launcher contract gate
 PYTHONPATH=.:backend .venv/bin/python scripts/audit_schema_contracts.py
 
-# 3. Run full automated test suite (440+ tests, sandboxed in /tmp)
+# 3. Run full automated test suite (477+ tests, sandboxed in /tmp)
 PYTHONPATH=.:backend .venv/bin/pytest tests/ -q --ignore=tests/test_live_system_readiness.py
 
 # 4. Rebuild frontend production bundle (if editing frontend/src/*, commit frontend/dist/*)
@@ -101,4 +104,11 @@ node frontend/build.js
 
 # 5. Run full 8-tier quality gate
 bash scripts/quality_gate.sh
+
+# 6. Zero-Shot AI Agent Install & Verify (Fresh Machine)
+# - macOS: chmod +x run_mac.command && FNBOPS_NO_BROWSER=1 FNBOPS_NO_PAUSE=1 ./run_mac.command
+# - Windows: set FNBOPS_NO_BROWSER=1 & set FNBOPS_NO_PAUSE=1 & run_windows.bat
+# - Verify: curl -sf http://127.0.0.1:8100/health && confirm .env has 64-hex JWT_SECRET_KEY
 ```
+
+See [`llms.txt`](llms.txt) for copy-paste Windows PowerShell, macOS, Linux, and Docker commands.

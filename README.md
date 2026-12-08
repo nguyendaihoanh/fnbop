@@ -15,7 +15,7 @@
   <a href="https://python.org"><img src="https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white" alt="Python" /></a>
   <a href="https://fastapi.tiangolo.com"><img src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white" alt="FastAPI" /></a>
   <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/SQLite-WAL%20Mode-003B57?logo=sqlite&logoColor=white" alt="SQLite" /></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/Tests-441%20Passing-brightgreen" alt="Tests: 441 Passing" /></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/Tests-477%2B%20Passing-brightgreen" alt="Tests: 477+ Passing" /></a>
 </p>
 
 > **Languages:** [English](#english) | [Tiếng Việt](#tiếng-việt)
@@ -82,31 +82,43 @@ graph TD
 
 ---
 
-### 3. Quickstart
+### 3. Quickstart (Download & Run Out-of-the-Box)
 
-#### Option A: 1-Click Native Launcher (Windows POS & macOS)
-- **Windows:** Double-click [`run_windows.bat`](run_windows.bat) — automatically configures `.env` with a random 256-bit `JWT_SECRET_KEY`, checks/installs dependencies in `.venv` or portable `python_runtime/`, starts the server on `http://localhost:8100`, and opens the browser.
-- **macOS:** Double-click [`run_mac.command`](run_mac.command).
-- **Mobile PWA:** Connect phone to store WiFi, open `http://<pos_lan_ip>:8100`, and tap **Add to Home Screen**.
+#### Option A: 1-Click Native Launcher for Store Owners (Windows & macOS)
 
-#### Option B: Standard Python / Uvicorn
+1. **Download code:** Click **Code -> Download ZIP** (or `git clone https://github.com/nguyendaihoanh/fnbop.git`) and extract to a folder (e.g. `C:\FnBOps` on Windows or `~/FnBOps` on macOS).
+2. **Ensure Python 3.11+ is ready** (one-time setup):
+   - **Windows:** No pre-installed Python needed — if Python 3.11+ is not found on the PC, [`run_windows.bat`](run_windows.bat) automatically downloads official **Python 3.12 Embeddable** locally into `python_runtime\` (zero admin rights required; requires Internet on first launch). Or install manually via [python.org](https://www.python.org/downloads/windows/).
+   - **macOS:** Open Terminal and run `brew install python@3.12` (or install from [python.org](https://www.python.org/downloads/macos/); macOS built-in Python 3.9 is too old).
+3. **Start the server:**
+   - **Windows:** Double-click [`run_windows.bat`](run_windows.bat). If **Windows Defender Firewall** prompts, tick **Private networks** and click **Allow access** so staff phones on the shop WiFi can connect.
+   - **macOS:** On a downloaded ZIP, **Right-click [`run_mac.command`](run_mac.command) -> Open** the first time to bypass macOS Gatekeeper (or run `xattr -dr com.apple.quarantine . && chmod +x run_mac.command && ./run_mac.command`), then double-click normally next time.
+4. **Open on Store PC & Staff Phones:**
+   - The terminal prints both `http://localhost:8100` (Store PC) and your LAN URL `http://<pos_lan_ip>:8100` (open on staff phones connected to the same store WiFi and tap **Add to Home Screen**).
+   - **Security first:** Log in with `admin` / `1234`, change the `admin` PIN immediately, and verify your store WiFi IP in **Store Settings**. A unique 256-bit `JWT_SECRET_KEY` is generated automatically in `.env` on first startup.
+
+#### Option B: Standard Python / Uvicorn (Linux / Terminal)
 ```bash
+git clone https://github.com/nguyendaihoanh/fnbop.git && cd fnbop
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate   # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8100
 ```
 - **Mobile / Storefront UI:** `http://localhost:8100/`
 - **Desktop Executive Dashboard:** `http://localhost:8100/desktop.html`
-- **Health Check:** `http://localhost:8100/health`
+- **Health Check:** `http://localhost:8100/health` -> `{"status":"ok","service":"fnbops_backend"}`
 
 #### Option C: Docker Compose
 ```bash
-git clone https://github.com/nguyendaihoanh/fnbop.git
-cd fnbop
+git clone https://github.com/nguyendaihoanh/fnbop.git && cd fnbop
 docker compose up -d --build
 curl http://localhost:8100/health
 ```
+
+#### Option D: Install with an AI Coding Agent (Zero-Shot Setup)
+Open this repository in Claude Code, Codex, Cursor, Antigravity, or Hermes and paste:
+> *"Read `AGENTS.md`, `CLAUDE.md`, and `llms.txt`. Install Python 3.11+ dependencies in `.venv`, start `fnbop` locally on port `8100`, verify `/health` and `.env` random `JWT_SECRET_KEY`, and print the store LAN URL and default login checklist."*
 
 ---
 
@@ -123,7 +135,7 @@ curl http://localhost:8100/health
 
 ### 5. Documentation
 
-- [AI Agent Context (`llms.txt`)](llms.txt) & [Developer Guide (`AGENTS.md`)](AGENTS.md)
+- [AI Agent Context (`llms.txt`)](llms.txt), [AI Coding Agent Quickstart (`CLAUDE.md`)](CLAUDE.md) & [Developer Guide (`AGENTS.md`)](AGENTS.md)
 - [Copyright Notices & Section 7 Additional Terms (`NOTICE`)](NOTICE)
 - [Trademark Policy (`TRADEMARKS.md`)](TRADEMARKS.md)
 - [Commercial Dual-Licensing & Copyright Policy (`COMMERCIAL_LICENSE.md`)](COMMERCIAL_LICENSE.md)
@@ -169,23 +181,43 @@ Thiết kế theo kiến trúc **100% Local-First & Bảo Mật Chủ Quyền D�
 
 ---
 
-### 2. Khởi Chạy Nhanh (Quickstart)
+### 2. Khởi Chạy Nhanh (Tải Về Chạy Ngay Trên Windows & macOS)
 
-#### Cách 1: Chạy 1-Click Trên Máy Tính / Máy POS
-- **Windows:** Nhấp đúp vào [`run_windows.bat`](run_windows.bat) — tự động tạo file `.env` với khóa bảo mật ngẫu nhiên 256-bit, nạp thư viện từ `.venv` hoặc `python_runtime/`, khởi động server tại `http://localhost:8100` và mở trình duyệt.
-- **macOS:** Nhấp đúp vào [`run_mac.command`](run_mac.command).
-- **Điện thoại nhân viên (PWA):** Kết nối WiFi quán, mở `http://<ip_may_pos>:8100` và chọn **Thêm vào Màn hình chính (Add to Home Screen)**.
+#### Cách 1: Chạy 1-Click Dành Cho Chủ Quán (Windows & macOS)
 
-#### Cách 2: Chạy Qua Terminal / Uvicorn
+1. **Tải mã nguồn:** Nhấn **Code -> Download ZIP** trên GitHub (hoặc `git clone https://github.com/nguyendaihoanh/fnbop.git`), giải nén ra một thư mục (ví dụ `C:\FnBOps` trên Windows hoặc `~/FnBOps` trên macOS).
+2. **Chuẩn bị Python 3.11+ (chỉ làm 1 lần đầu):**
+   - **Windows:** Không bắt buộc cài sẵn Python — nếu máy POS chưa có Python 3.11+, file [`run_windows.bat`](run_windows.bat) sẽ **tự động tải bản Python 3.12 Portable chính thức** vào thư mục `python_runtime\` (không cần quyền Admin, chỉ cần Internet ở lần đầu chạy). Hoặc cài thủ công từ [python.org](https://www.python.org/downloads/windows/).
+   - **macOS:** Mở Terminal chạy `brew install python@3.12` (hoặc tải từ [python.org](https://www.python.org/downloads/macos/), vì Python mặc định `3.9` của macOS quá cũ).
+3. **Khởi động phần mềm:**
+   - **Windows:** Nhấp đúp [`run_windows.bat`](run_windows.bat). Nếu **Windows Firewall** hỏi quyền mạng, chọn **Private networks** -> **Allow access** để điện thoại nhân viên chấm công qua WiFi quán.
+   - **macOS:** Với file tải ZIP lần đầu bị Gatekeeper chặn, **Chuột phải vào [`run_mac.command`](run_mac.command) -> Open** (hoặc mở Terminal tại thư mục và chạy `xattr -dr com.apple.quarantine . && chmod +x run_mac.command && ./run_mac.command`). Những lần sau chỉ cần nhấp đúp.
+4. **Truy cập trên máy POS & điện thoại nhân viên:**
+   - Màn hình terminal sẽ tự in ra địa chỉ cục bộ `http://localhost:8100` và địa chỉ WiFi nội bộ `http://<ip_may_pos>:8100` — mở link này trên điện thoại nhân viên cùng WiFi quán và chọn **Thêm vào Màn hình chính (Add to Home Screen)**.
+   - **Lưu ý bảo mật:** Lần khởi chạy đầu tiên hệ thống tự sinh file `.env` kèm khóa `JWT_SECRET_KEY` 256-bit ngẫu nhiên. Sau khi đăng nhập `admin` / `1234`, hãy **đổi mã PIN `admin` ngay** trong phần quản trị.
+
+#### Cách 2: Chạy Qua Terminal / Uvicorn (Linux / Dev)
 ```bash
+git clone https://github.com/nguyendaihoanh/fnbop.git && cd fnbop
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate   # Trên Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8100
 ```
 - **Giao diện Mobile / Quầy:** `http://localhost:8100/`
 - **Giao diện Quản trị Desktop:** `http://localhost:8100/desktop.html`
 - **Kiểm tra trạng thái (Health):** `http://localhost:8100/health`
+
+#### Cách 3: Chạy Bằng Docker Compose
+```bash
+git clone https://github.com/nguyendaihoanh/fnbop.git && cd fnbop
+docker compose up -d --build
+curl http://localhost:8100/health
+```
+
+#### Cách 4: Nhờ AI Agent Tự Cài Đặt (Claude Code / Codex / Cursor / Antigravity / Hermes)
+Mở thư mục repo bằng AI Agent bất kỳ và gửi lệnh:
+> *"Đọc `AGENTS.md`, `CLAUDE.md` và `llms.txt`. Cài đặt môi trường `.venv` (Python >= 3.11), khởi chạy `fnbop` trên cổng `8100`, kiểm tra `/health` trả HTTP 200 và `.env` đã sinh `JWT_SECRET_KEY` 64 ký tự hex ngẫu nhiên, sau đó in URL WiFi nội bộ để tôi mở trên điện thoại."*
 
 ---
 

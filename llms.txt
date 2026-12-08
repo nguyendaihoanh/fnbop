@@ -1,23 +1,84 @@
-# FnBOps — Developer & AI Agent Context
+# FnBOps (`fnbop`) — Developer & AI Agent Context
 
-> FnBOps is an open-source, edge-first Workforce Management (WFM), 1-Touch Attendance, Smart Shift Roster, POS Cash Closing, and Immutable Payroll OS for F&B stores and small businesses.
+> **FnBOps** is a 100% Local-First, Zero-Telemetry open-source Workforce Management (WFM), 1-Touch WiFi Attendance, Smart Shift Roster, POS Cash Closing, and Immutable Payroll OS (`AGPL-3.0-only`).
+> All runtime data stays strictly on the store's own hardware (`data/fnbop.db`). No cloud SaaS, no phone-home telemetry, and no external CDN dependencies.
 
-## Key Technical Facts
-- Backend: Python 3.11+, FastAPI (:8100), Pydantic v2. Entrypoint: `backend/main.py`.
-- Primary Database: SQLite 3 in WAL mode at `data/fnbop.db` (`busy_timeout = 30000ms`, `synchronous = NORMAL`).
-- Financial Invariant: Append-only payroll ledger table `so_cai_luong`. SQLite triggers prevent `UPDATE` and `DELETE`. Adjustments require `REVERSAL` records.
-- Scheduling Algorithm: Heuristic MRV (Minimum Remaining Values) + Kuhn's Augmenting Path (BFS depth 4) + 64-bit bitmasks in `backend/services/roster_engine.py`.
-- Frontend: Vanilla ES Modules bundled with esbuild (`node frontend/build.js`). Mobile PWA (`frontend/index.html`) + Desktop Dashboard (`frontend/desktop.html`). Zero external CDN dependencies (bundled Solar Icons & Inter fonts).
-- License: GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) with Section 7 terms in `NOTICE` and commercial dual-licensing in `COMMERCIAL_LICENSE.md`. Trademarks reserved in `TRADEMARKS.md`.
+---
 
-## Key Files to Read First
-- `AGENTS.md`: Full AI agent architecture and developer guide.
-- `docs/ARCHITECTURE.md`: Database schema, sequence diagrams, and ADRs.
-- `docs/API.md`: Complete bilingual REST API v1 specification.
-- `scripts/audit_schema_contracts.py`: Comprehensive schema and contract validation gate.
+## 1. Zero-Shot AI Agent Installation & Verification Playbook
 
-## Starter Accounts
-- Admin: `admin` / PIN `1234`
-- Shift Manager: `manager` / PIN `8888`
-- Barista: `phache` / PIN `2222`
-- Service Staff: `nhanvien` / PIN `1111`
+When asked to install and run `fnbop` on a user's machine, follow the OS-specific flow below and verify `/health` before reporting success.
+
+### Prerequisites
+- Python **>= 3.11** (3.11 or 3.12 recommended; macOS system Python 3.9 is NOT supported).
+- Port **8100** available (`http://0.0.0.0:8100`).
+
+### macOS (Terminal)
+```bash
+git clone https://github.com/nguyendaihoanh/fnbop.git && cd fnbop
+chmod +x run_mac.command
+FNBOPS_NO_BROWSER=1 ./run_mac.command
+```
+Or manual step-by-step:
+```bash
+# Prefer Homebrew Python 3.12 if system python3 is < 3.11
+PY=$(command -v python3.12 || command -v python3.11 || echo /opt/homebrew/bin/python3.12)
+"$PY" -m venv .venv
+.venv/bin/python -m pip install --upgrade pip -r requirements.txt
+ON_PREMISE_MODE=true TZ=Asia/Ho_Chi_Minh PYTHONPATH=".:backend" \
+  .venv/bin/python -m uvicorn backend.main:app --host 0.0.0.0 --port 8100
+```
+
+### Windows (PowerShell / CMD)
+```powershell
+git clone https://github.com/nguyendaihoanh/fnbop.git
+cd fnbop
+# 1-Click launcher (zero-prerequisite: uses existing Python >=3.11 OR auto-downloads Python 3.12 Embeddable into python_runtime\):
+cmd /c run_windows.bat
+```
+Or manual non-blocking steps in PowerShell:
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip -r requirements.txt
+$env:ON_PREMISE_MODE="true"
+$env:PYTHONIOENCODING="utf-8"
+$env:PYTHONUTF8="1"
+$env:PYTHONPATH="$PWD;$PWD\backend"
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 0.0.0.0 --port 8100
+```
+
+### Docker Compose (Any OS)
+```bash
+git clone https://github.com/nguyendaihoanh/fnbop.git && cd fnbop
+docker compose up -d --build
+```
+
+### Mandatory Post-Install Verification Checklist
+1. **Health check returns HTTP 200:**
+   `curl -sf http://127.0.0.1:8100/health` -> `{"status":"ok","service":"fnbops_backend"}`
+2. **Real 256-bit `JWT_SECRET_KEY` auto-generated in `.env`:**
+   Inspect `.env` and confirm `JWT_SECRET_KEY` is a 64-char hex string (NOT `change_this_to_*` or `CHANGE_ME_*`).
+3. **Database seeded cleanly:**
+   `data/fnbop.db` exists in SQLite WAL mode with starter roles (`admin`/`1234`, `manager`/`8888`, `phache`/`2222`, `nhanvien`/`1111`).
+4. **Tell the user:**
+   - Local UI URL: `http://localhost:8100` (and Desktop view `http://localhost:8100/desktop.html`)
+   - Store WiFi LAN URL: `http://<store_pc_lan_ip>:8100`
+   - Reminder to immediately log in as `admin` (`1234`) and change the default PIN + verify Store WiFi IP in **Store Settings**.
+
+---
+
+## 2. Key Technical Facts
+- **Backend (`:8100`):** Python 3.11+, FastAPI (`backend/main.py`), Uvicorn, Pydantic v2.
+- **Primary Database:** SQLite 3 WAL at `data/fnbop.db` (`busy_timeout = 30000ms`, `synchronous = NORMAL`).
+- **Financial Invariant:** Append-only payroll ledger table `so_cai_luong`. SQLite triggers prevent `UPDATE` and `DELETE`; corrections use `REVERSAL` entries.
+- **Scheduling Algorithm:** Heuristic MRV + Kuhn's Augmenting Path (BFS-4) + 64-bit bitmasks (`backend/services/roster_engine.py`).
+- **Frontend:** Vanilla ES Modules bundled with esbuild (`node frontend/build.js`). Mobile PWA (`frontend/index.html`) + Desktop Dashboard (`frontend/desktop.html`). Zero external CDN dependencies.
+- **License & Privacy:** `AGPL-3.0-only` ([`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`COMMERCIAL_LICENSE.md`](COMMERCIAL_LICENSE.md), [`TRADEMARKS.md`](TRADEMARKS.md)) and Local-First privacy policy ([`PRIVACY.md`](PRIVACY.md)).
+
+## 3. Essential Files to Read
+- `AGENTS.md`: Architecture guide, directory map, RBAC & test commands.
+- `CLAUDE.md`: Concise instruction file for autonomous coding agents.
+- `PRIVACY.md`: Zero-telemetry architecture & data sovereignty boundary.
+- `docs/DEPLOYMENT.md`: Windows NSSM POS service, ESC/POS thermal printing (:9100), RJ11 cash drawer & SQLite backup.
+- `docs/ARCHITECTURE.md` & `docs/API.md`: Schema, ADRs, and REST v1 specification.
+- `scripts/audit_schema_contracts.py`: Schema, OpenAPI routes, launcher, and legal/CDN compliance gate.

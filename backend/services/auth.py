@@ -20,6 +20,22 @@ _root_dir = os.path.dirname(_base_dir)
 _env_path = os.path.join(_root_dir, ".env")
 _env_example_path = os.path.join(_root_dir, ".env.example")
 _PLACEHOLDER_SECRET = "CHANGE_ME_TO_A_SECURE_RANDOM_STRING_AT_LEAST_32_CHARS"
+_PLACEHOLDER_SECRETS = (
+    _PLACEHOLDER_SECRET,
+    "change_this_to_a_random_32_character_secret_key_in_production",
+)
+
+
+def _is_placeholder_jwt_secret(val: Optional[str]) -> bool:
+    if not val:
+        return False
+    cleaned = val.strip()
+    lower = cleaned.lower()
+    return (
+        cleaned in _PLACEHOLDER_SECRETS
+        or lower.startswith("change_this_to_")
+        or lower.startswith("change_me")
+    )
 
 
 def ensure_bootstrap_jwt_secret() -> Optional[str]:
@@ -37,25 +53,38 @@ def ensure_bootstrap_jwt_secret() -> Optional[str]:
     except ImportError:
         pass
     val = os.getenv("JWT_SECRET_KEY")
-    if (val is None and not os.path.exists(_env_path)) or (val and val.strip() == _PLACEHOLDER_SECRET):
+    if (val is None and not os.path.exists(_env_path)) or val is None or _is_placeholder_jwt_secret(val):
         import secrets
         new_secret = secrets.token_hex(32)
         try:
             if os.path.exists(_env_path):
                 with open(_env_path, "r", encoding="utf-8") as f:
                     content = f.read()
-                content = content.replace(_PLACEHOLDER_SECRET, new_secret)
             elif os.path.exists(_env_example_path):
                 with open(_env_example_path, "r", encoding="utf-8") as f:
                     content = f.read()
-                content = content.replace(_PLACEHOLDER_SECRET, new_secret)
             else:
                 content = f"JWT_SECRET_KEY={new_secret}\nON_PREMISE_MODE=true\n"
+
+            if re.search(r"(?m)^JWT_SECRET_KEY=.*$", content):
+                content = re.sub(r"(?m)^JWT_SECRET_KEY=.*$", f"JWT_SECRET_KEY={new_secret}", content)
+            else:
+                sep = "" if (not content or content.endswith("\n")) else "\n"
+                content = f"{content}{sep}JWT_SECRET_KEY={new_secret}\n"
+
             with open(_env_path, "w", encoding="utf-8") as f:
                 f.write(content)
+            try:
+                os.chmod(_env_path, 0o600)
+            except OSError:
+                pass
             if data_env_path and os.path.abspath(data_dir) != os.path.join(_root_dir, "data"):
                 with open(data_env_path, "w", encoding="utf-8") as f:
                     f.write(content)
+                try:
+                    os.chmod(data_env_path, 0o600)
+                except OSError:
+                    pass
         except OSError:
             pass
         os.environ["JWT_SECRET_KEY"] = new_secret

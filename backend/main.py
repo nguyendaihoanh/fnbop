@@ -16,12 +16,17 @@ try:
 except ImportError:
     pass
 
-os.environ.setdefault("TZ", "Asia/Ho_Chi_Minh")
-if hasattr(time, "tzset"):
-    try:
-        time.tzset()
-    except Exception:
-        pass
+if os.name == "nt":
+    # Windows UCRT does not support IANA TZ names (e.g. Asia/Ho_Chi_Minh) and falls back to UTC!
+    if "/" in str(os.environ.get("TZ", "")):
+        os.environ.pop("TZ", None)
+else:
+    os.environ.setdefault("TZ", "Asia/Ho_Chi_Minh")
+    if hasattr(time, "tzset"):
+        try:
+            time.tzset()
+        except Exception:
+            pass
 import sys
 import ipaddress
 from contextlib import asynccontextmanager
