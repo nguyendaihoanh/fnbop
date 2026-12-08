@@ -26,8 +26,11 @@ LABEL org.opencontainers.image.title="FnBOps Workforce & Store Operations OS" \
 
 WORKDIR /app
 
-# Create non-privileged service user and grant ownership of /app & /data
-RUN groupadd -g 10001 appgroup && \
+# Upgrade base OS security packages and create non-privileged service user
+RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd -g 10001 appgroup && \
     useradd -u 10001 -g appgroup -s /bin/bash -m appuser && \
     mkdir -p /data && chown -R appuser:appgroup /app /data
 
