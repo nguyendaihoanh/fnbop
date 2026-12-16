@@ -79,7 +79,7 @@ def test_1_default_store_config_schema():
 
     # Check telegram config
     tg = notifs["telegram"]
-    assert tg.get("enabled") is True
+    assert tg.get("enabled") is False
     assert "bot_token" in tg
     assert "chat_id" in tg
 

@@ -3,10 +3,10 @@
   "store_name": "FnBOps Store Lounge",
   "wifi_ssid": "FnBOps_Store_WiFi",
   "timezone": "Asia/Ho_Chi_Minh",
-  "pos_mode": "pos365",
+  "pos_mode": "manual",
   "notifications": {
     "telegram": {
-      "enabled": true,
+      "enabled": false,
       "bot_token": "",
       "chat_id": ""
     },
@@ -97,7 +97,7 @@
       "close_time": "18:00"
     },
     "gender_constraints": {
-      "enabled": true,
+      "enabled": false,
       "service_max_female": 1,
       "service_min_male": 1
     },

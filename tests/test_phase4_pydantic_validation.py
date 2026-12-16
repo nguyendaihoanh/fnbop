@@ -179,7 +179,7 @@ class TestPhase4PydanticValidation(unittest.TestCase):
 
         slot = UpdateShiftSlotRequest(
             week_id="2026-W42",
-            date="15/10/2026",
+            date="2026-10-15",
             shift_period="morning",
             slot_type="barista",
             username="barista_1"

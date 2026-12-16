@@ -10,8 +10,11 @@ Enforces Zero-Trust Architecture: Business logic and financial rules live on the
 from typing import List, Dict, Any, Tuple, Optional
 from decimal import Decimal, ROUND_HALF_UP
 import math
+import logging
 import unicodedata
 import re
+
+logger = logging.getLogger("payroll_calc")
 
 def calc_vnd_from_minutes(minutes: int, hourly_rate: int, multiplier: float = 1.0) -> int:
     """
@@ -137,8 +140,8 @@ def get_canonical_name(raw_name: str, staff_accounts: Optional[Dict[str, Any]] =
                             for al in a_info["aliases"]:
                                 if al not in curr_al:
                                     curr_al.append(al)
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Failed merging auth aliases into staff directory: {e}")
 
     if accounts and isinstance(accounts, dict):
         for uname, acc in accounts.items():
@@ -194,8 +197,8 @@ def resolve_employee_id_from_accounts(raw_name: str, staff_accounts: Optional[Di
                             for al in a_info["aliases"]:
                                 if al not in curr_al:
                                     curr_al.append(al)
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Failed merging auth aliases into staff directory: {e}")
 
     for idx, (uname, acc) in enumerate(accounts.items(), start=1):
         if not isinstance(acc, dict):
@@ -302,8 +305,8 @@ def is_holiday_date(date_str: str) -> bool:
     try:
         from services.store_config import is_configured_holiday
         return is_configured_holiday(date_str)
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning(f"Falling back to default holiday check for {date_str}: {e}")
     d = str(date_str).strip()
     if "/" in d:
         parts = d.split("/")

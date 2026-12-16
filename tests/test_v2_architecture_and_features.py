@@ -56,15 +56,15 @@ def test_phase1_sqlite_employee_id_and_shift_approvals(tmp_path):
     db_file = str(tmp_path / "test_v2.db")
     init_db(db_file)
 
-    upsert_staff_account(username="phat", full_name="PHÁT", role="MANAGER", position="MANAGER", db_path=db_file)
+    upsert_staff_account(username="ql_01", full_name="QUẢN LÝ 01", role="MANAGER", position="MANAGER", db_path=db_file)
     upsert_staff_account(username="nhuy", full_name="NHANVIEN01", role="STAFF", position="BARISTA", db_path=db_file)
 
     directory = get_staff_directory_map(db_path=db_file)
-    assert "phat" in directory
+    assert "ql_01" in directory
     assert "nhuy" in directory
-    assert directory["phat"]["employee_id"].startswith("EMP_")
+    assert directory["ql_01"]["employee_id"].startswith("EMP_")
     assert directory["nhuy"]["employee_id"].startswith("EMP_")
-    assert directory["phat"]["employee_id"] != directory["nhuy"]["employee_id"]
+    assert directory["ql_01"]["employee_id"] != directory["nhuy"]["employee_id"]
 
     resolved = resolve_employee_id(directory["nhuy"]["employee_id"], db_path=db_file)
     assert resolved is not None
@@ -74,7 +74,7 @@ def test_phase1_sqlite_employee_id_and_shift_approvals(tmp_path):
         shift_key="02/09/2026|NHANVIEN01|Ca Sáng|06:00",
         status="APPROVE",
         approved_mins=390,
-        manager="PHÁT",
+        manager="QUẢN LÝ 01",
         note="Đông khách lễ 2/9",
         db_path=db_file
     )
@@ -177,7 +177,7 @@ def test_phase3_timefold_anti_clopening_and_open_shifts():
     assert "sv2" not in t3_sang_sv
 
     # Test Open Shifts Marketplace API (Create -> List -> Claim -> Delete)
-    mgr_token = create_access_token({"sub": "phat", "role": "MANAGER", "name": "PHÁT"})
+    mgr_token = create_access_token({"sub": "ql_01", "role": "MANAGER", "name": "QUẢN LÝ 01"})
     staff_token = create_access_token({"sub": "vinh", "role": "STAFF", "name": "VINH"})
 
     create_res = client.post(

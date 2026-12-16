@@ -186,7 +186,7 @@ def auto_assign_week_schedule(
     try:
         store_cfg = get_store_config()
         g_cfg = store_cfg.get("roster_rules", {}).get("gender_constraints", {})
-        gender_constraints_enabled = g_cfg.get("enabled", True)
+        gender_constraints_enabled = g_cfg.get("enabled", False)
         min_male = int(g_cfg.get("service_min_male", 1))
         shift_rules = g_cfg.get("shifts", {}) if isinstance(g_cfg.get("shifts"), dict) else {}
         # Ca Sáng và Ca Tối đều phải có ít nhất 1 Nam phục vụ nếu service_min_male >= 1
@@ -203,9 +203,9 @@ def auto_assign_week_schedule(
         allow_solo_shift = bool(r_rules.get("allow_solo_shift_coverage", True)) if is_small_store else False
         relax_gender_deadlock = bool(r_rules.get("relax_gender_constraints_on_deadlock", True)) if is_small_store else False
     except Exception:
-        gender_constraints_enabled = True
-        require_male_morning = True
-        require_male_evening = True
+        gender_constraints_enabled = False
+        require_male_morning = False
+        require_male_evening = False
         min_shifts_quota = 3
         max_shifts_quota = 10
         default_target_shifts = 5

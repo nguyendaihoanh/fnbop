@@ -135,7 +135,7 @@ function getShiftStandardMins(shiftName, timeIn) {
 
 // ==========================================================================
 // BONUS LEDGER (localStorage-based)
-// bonusLedger = { "8": { "THIỆN": [ { id, date, amount, type: 'cash'|'bank', reason, timestamp } ] } }
+// bonusLedger = { "9": { "STAFF_A": [ { id, date, amount, type: 'cash'|'bank', reason, timestamp } ] } }
 // ==========================================================================
 let bonusLedger = {};
 
@@ -173,7 +173,7 @@ function getStaffBonusSummary(month, staffName) {
 
 // ==========================================================================
 // ADVANCE LEDGER (localStorage-based)
-// advanceLedger = { "8": { "THIỆN": [ { id, date, amount, type: 'cash'|'bank', reason, timestamp } ] } }
+// advanceLedger = { "9": { "STAFF_A": [ { id, date, amount, type: 'cash'|'bank', reason, timestamp } ] } }
 // ==========================================================================
 let advanceLedger = {};
 
@@ -1966,7 +1966,7 @@ function renderPayslipTable(filtered) {
 
         const bSummary = getStaffBonusSummary(m, s.name);
         const totalBonus = bSummary.total;
-        const aSummary = (m === '8') ? 0 : getStaffAdvanceSummary(m, s.name);
+        const aSummary = getStaffAdvanceSummary(m, s.name);
         const netBankTransfer = s.totalCost + bSummary.bank - aSummary;
         const bonusPillText = totalBonus > 0 
             ? `+${fmtMoney.format(totalBonus).replace('₫', 'đ')} <span style="font-size:10px; opacity:0.8;">(${bSummary.count} lần)</span> ✎` 
@@ -2060,8 +2060,8 @@ window.openPayslipModalV2 = function(staffName) {
     const totalReceived = standardCost + otCost + totalBonus;
     
     // Tạm ứng lương
-    const aSummary = (m === '8') ? 0 : getStaffAdvanceSummary(m, staffName);
-    const aList = (m === '8') ? [] : getStaffAdvances(m, staffName);
+    const aSummary = getStaffAdvanceSummary(m, staffName);
+    const aList = getStaffAdvances(m, staffName);
     const bankTransfer = Math.max(0, standardCost + otCost + bSummary.bank - aSummary);
     
     const totalHours = ((standardMins + otMins) / 60).toFixed(1);
@@ -2072,15 +2072,14 @@ window.openPayslipModalV2 = function(staffName) {
     // B5: Tinh tien phat theo progressive discipline
     let totalPenalty = 0;
     let penaltyDetails = [];
-    const enablePenalties = (m !== '8');
     // Phat truc tiep cho lan tre > 30 phut
-    if (enablePenalties && lateOver30Count > 0) {
+    if (lateOver30Count > 0) {
         const instantFine = lateOver30Count * POLICY.LATE_INSTANT_FINE_AMOUNT;
         totalPenalty += instantFine;
         penaltyDetails.push(`Trễ >30p: ${lateOver30Count} lần × ${fmtMoney.format(POLICY.LATE_INSTANT_FINE_AMOUNT).replace('₫','đ')}`);
     }
     // Progressive discipline cho lan tre > 10 phut
-    for (let i = 1; enablePenalties && i <= lateOver10Count && i <= POLICY.LATE_PENALTIES.length; i++) {
+    for (let i = 1; i <= lateOver10Count && i <= POLICY.LATE_PENALTIES.length; i++) {
         const rule = POLICY.LATE_PENALTIES[i - 1];
         if (rule.action === 'fine') {
             totalPenalty += rule.amount;

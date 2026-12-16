@@ -338,7 +338,7 @@ def validate_service_gender_pair(
         from services.store_config import get_store_config
         cfg = get_store_config()
         g_cfg = cfg.get("roster_rules", {}).get("gender_constraints", {})
-        if not g_cfg.get("enabled", True):
+        if not g_cfg.get("enabled", False):
             return True, ""
         if shift_key:
             shift_rules = g_cfg.get("shifts")

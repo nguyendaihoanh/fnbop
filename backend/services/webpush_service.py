@@ -201,7 +201,7 @@ def send_web_push(subscription_info: Dict[str, Any], payload: Dict[str, Any]) ->
             subscription_info=subscription_info,
             data=data_str,
             vapid_private_key=vapid_inst,
-            vapid_claims=VAPID_CLAIMS,
+            vapid_claims=dict(VAPID_CLAIMS),
             ttl=86400  # 24 hours
         )
         return {

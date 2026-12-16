@@ -96,8 +96,8 @@ def test_vietnamese_number_to_words():
 # ---------------------------------------------------------------------------
 
 def test_render_payslip_pdf_basic():
-    pdf_bytes = render_payslip_pdf("Nguyễn Tấn Phát", "9", {
-        "staff_name": "Nguyễn Tấn Phát",
+    pdf_bytes = render_payslip_pdf("Quản Lý 01", "9", {
+        "staff_name": "Quản Lý 01",
         "role": "Nhân viên Pha chế",
         "base_wage": 17000,
         "total_shifts": 24,
@@ -169,7 +169,7 @@ def test_render_eval_notice_pdf_bonus():
 def test_render_eval_notice_pdf_penalty():
     eval_data = {
         "id": "EV-202609-002",
-        "staff_name": "Nguyễn Văn Thiện",
+        "staff_name": "Nhân Viên 02",
         "role": "Nhân viên Phục vụ",
         "date": "24/09/2026",
         "shift": "Ca Sáng (06:30 - 11:30)",
@@ -312,11 +312,11 @@ def client():
 
 def test_api_send_payslip_email(client):
     payload = {
-        "staff_name": "Nguyễn Tấn Phát",
+        "staff_name": "Quản Lý 01",
         "month": "9",
-        "to_email": "phat.nguyen@wfm.local",
+        "to_email": "ql01@wfm.local",
         "breakdown": {
-            "staff_name": "Nguyễn Tấn Phát",
+            "staff_name": "Quản Lý 01",
             "base_wage": 17000,
             "total_shifts": 24,
             "total_hours": 120.0,
@@ -332,7 +332,7 @@ def test_api_send_payslip_email(client):
     assert resp.status_code == 200
     data = resp.json()
     assert data["success"] is True
-    assert data["staff_name"] == "Nguyễn Tấn Phát"
+    assert data["staff_name"] == "Quản Lý 01"
     assert data["month"] == "9"
     assert data["net_pay"] == 2140000
     assert "PhieuLuong" in data["filename"]
@@ -341,7 +341,7 @@ def test_api_send_payslip_email(client):
 
 def test_api_send_payslip_email_computes_breakdown_when_missing(client):
     payload = {
-        "staff_name": "Phát",
+        "staff_name": "Quản Lý 01",
         "month": "9"
     }
     resp = client.post("/api/v1/cc/notifications/send-payslip-email", json=payload)
@@ -387,14 +387,14 @@ def test_api_get_outbox(client):
 
 
 def test_api_preview_payslip_pdf(client):
-    resp = client.get("/api/v1/cc/notifications/preview-payslip-pdf?staff_name=Phát&month=9")
+    resp = client.get("/api/v1/cc/notifications/preview-payslip-pdf?staff_name=QuanLy01&month=9")
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
     assert resp.content.startswith(b"%PDF-")
 
 
 def test_api_preview_eval_pdf(client):
-    resp = client.get("/api/v1/cc/notifications/preview-eval-pdf?staff_name=Phát")
+    resp = client.get("/api/v1/cc/notifications/preview-eval-pdf?staff_name=QuanLy01")
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
     assert resp.content.startswith(b"%PDF-")
@@ -402,7 +402,7 @@ def test_api_preview_eval_pdf(client):
 
 def test_api_download_outbox_pdf(client):
     post_resp = client.post("/api/v1/cc/notifications/send-payslip-email", json={
-        "staff_name": "Thiện",
+        "staff_name": "Nhân Viên 02",
         "month": "9"
     })
     filename = post_resp.json()["filename"]

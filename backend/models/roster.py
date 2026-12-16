@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Nguyen Dai Hoanh (VNAIGC) <hoanh@vnaigc.com>
 # Additional terms under AGPL-3.0 Section 7 apply; see NOTICE.
+from datetime import datetime
 from typing import Optional, Dict, Any, List
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ShiftPreference(BaseModel):
@@ -28,6 +29,16 @@ class UpdateShiftSlotRequest(BaseModel):
     shift_period: str = Field(..., min_length=1)  # morning | evening
     slot_type: str = Field(..., min_length=1)     # manager | barista | service_1 | service_2 | service_17 | service_18 | reinforcement
     username: Optional[str] = None
+
+    @field_validator("date")
+    @classmethod
+    def _validate_iso_date(cls, v: str) -> str:
+        s = (v or "").strip()
+        try:
+            datetime.strptime(s, "%Y-%m-%d")
+        except ValueError as exc:
+            raise ValueError("date must be in YYYY-MM-DD format") from exc
+        return s
 
 
 class ReinforcementRequest(BaseModel):

@@ -117,7 +117,7 @@ class TestFullStackSecurityShield(unittest.TestCase):
 
         # /payroll/ledger limit is 30 per 60s
         payload = {
-            "staff_name": "thuan",
+            "staff_name": "nv_01",
             "month": "9",
             "type": "bonus",
             "amount": 10000,

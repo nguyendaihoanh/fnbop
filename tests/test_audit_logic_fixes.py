@@ -27,7 +27,7 @@ class TestAuditLogicFixes(unittest.TestCase):
     def test_01_pdf_holiday_pay_and_reconciliation(self):
         """Kiểm tra PDF Generator: ca lễ tính đúng phụ cấp và các hàng chi tiết cộng lại khớp chuẩn."""
         mock_breakdown = {
-            "staff_name": "Nguyễn Văn Thuận",
+            "staff_name": "Nhân Viên 01",
             "month": "9",
             "base_wage": 17000,
             "total_shifts": 2,
@@ -63,7 +63,7 @@ class TestAuditLogicFixes(unittest.TestCase):
                 }
             ]
         }
-        pdf_bytes = render_payslip_pdf("thuan", "9", mock_breakdown)
+        pdf_bytes = render_payslip_pdf("nv_01", "9", mock_breakdown)
         self.assertIsInstance(pdf_bytes, bytes)
         self.assertGreater(len(pdf_bytes), 1000)
         self.assertTrue(pdf_bytes.startswith(b"%PDF"))
@@ -86,8 +86,8 @@ class TestAuditLogicFixes(unittest.TestCase):
             transfer_amount=2100000,
             expense_amount=200000,
             expense_detail="Mua đá bi và chanh",
-            sender_name="thuan",
-            approver_name="phat"
+            sender_name="nv_01",
+            approver_name="ql_01"
         )
         result = create_daily_closing(payload)
         self.assertEqual(result["status"], "success")

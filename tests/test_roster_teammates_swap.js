@@ -128,7 +128,7 @@ async function runTests() {
   assert.strictEqual(getInitialsAvatar("Hải Đăng"), "HD", "Avatar for Hải Đăng should be HD");
   assert.strictEqual(getInitialsAvatar("Nguyễn Văn A"), "NA", "Avatar for Nguyễn Văn A should be NA");
   assert.strictEqual(getInitialsAvatar("Hoàng Nam"), "HN", "Avatar for Hoàng Nam should be HN");
-  assert.strictEqual(getInitialsAvatar("Phát"), "PH", "Avatar for Phát should be PH");
+  assert.strictEqual(getInitialsAvatar("Phương"), "PH", "Avatar for Phương should be PH");
   assert.strictEqual(getInitialsAvatar("Bình An (BAR)"), "BA", "Avatar should strip parenthesized role");
   assert.strictEqual(getInitialsAvatar(""), "OP", "Avatar for empty should fallback to OP");
   console.log("   ✓ getInitialsAvatar() passed all assertions.");
@@ -168,13 +168,13 @@ async function runTests() {
       "2026-09-07": {
         morning: {
           time: "06:00 - 11:00",
-          manager: "phat",
+          manager: "ql_01",
           barista: "binhan",
           service: ["nhanvien02", "nhanvien04"]
         },
         evening: {
           time: "17:00 - 23:00",
-          manager: "phat",
+          manager: "ql_01",
           barista: null,
           service_17: "nhanvien05",
           service_18: "nhanvien06"
@@ -184,12 +184,12 @@ async function runTests() {
   };
 
   const mockStaffDirectory = {
-    "phat": { full_name: "Phát", position: "Quản lý", gender: "NAM", status: "ACTIVE" },
+    "ql_01": { full_name: "Quản Lý 01", position: "Quản lý", gender: "NAM", status: "ACTIVE" },
     "binhan": { full_name: "Bình An", position: "Pha chế", gender: "NU", status: "ACTIVE" },
     "nhanvien02": { full_name: "Đặng Văn Nam", position: "Phục vụ", gender: "NAM", status: "ACTIVE" },
     "nhanvien04": { full_name: "Lan Phục Vụ", position: "Phục vụ", gender: "NU", status: "ACTIVE" },
     "nhanvien05": { full_name: "Nguyên", position: "Phục vụ", gender: "NAM", status: "ACTIVE" },
-    "nhanvien06": { full_name: "Thuận", position: "Phục vụ", gender: "NAM", status: "ACTIVE" },
+    "nhanvien06": { full_name: "Nhân Viên 01", position: "Phục vụ", gender: "NAM", status: "ACTIVE" },
     "nhanvien07": { full_name: "Mai Barista", position: "Pha chế", gender: "NU", status: "ACTIVE" },
     "nhanvien08": { full_name: "Nguyễn Văn Tuấn", position: "Phục vụ", gender: "NAM", status: "ACTIVE" }
   };
@@ -215,7 +215,7 @@ async function runTests() {
   assert.strictEqual(teammatesBadge.textContent, "4 người", "Morning shift should have 4 staff members");
   assert.ok(teammatesContainer.innerHTML.includes("Bình An"), "Teammates must include Bình An");
   assert.ok(teammatesContainer.innerHTML.includes("teammate-me-badge"), "Current user Bình An must have (Tôi) badge");
-  assert.ok(teammatesContainer.innerHTML.includes("Phát"), "Teammates must include Phát");
+  assert.ok(teammatesContainer.innerHTML.includes("Quản Lý 01"), "Teammates must include Quản Lý 01");
   assert.ok(teammatesContainer.innerHTML.includes("Đặng Văn Nam"), "Teammates must include Đặng Văn Nam");
   assert.ok(teammatesContainer.innerHTML.includes("Lan Phục Vụ"), "Teammates must include Lan Phục Vụ");
   assert.ok(teammatesContainer.innerHTML.includes("role-manager"), "Quản lý must have manager badge class");
@@ -231,7 +231,7 @@ async function runTests() {
   assert.ok(offDutyContainer.innerHTML.includes("Mai Barista"), "Off-duty list must contain Mai Barista");
   assert.ok(offDutyContainer.innerHTML.includes("Nguyễn Văn Tuấn"), "Off-duty list must contain Nguyễn Văn Tuấn");
   assert.ok(!offDutyContainer.innerHTML.includes("Nguyên"), "Nguyên works in evening so must NOT be in off-duty list");
-  assert.ok(!offDutyContainer.innerHTML.includes("Thuận"), "Thuận works in evening so must NOT be in off-duty list");
+  assert.ok(!offDutyContainer.innerHTML.includes("Nhân Viên 01"), "Nhân Viên 01 works in evening so must NOT be in off-duty list");
   assert.ok(offDutyContainer.innerHTML.includes("btn-request-swap"), "Must include 1-touch swap button for off-duty peers");
   assert.ok(offDutyContainer.innerHTML.includes("handleRequestSwapShift"), "Button must have onclick calling handleRequestSwapShift");
 
@@ -250,14 +250,14 @@ async function runTests() {
   state.records = [
     { date: "15/09/2026", name: "Hải Nam", shift: "Ca Sáng", role: "Pha chế", in: "06:00", out: "11:30" },
     { date: "15/09/2026", name: "Vinh", shift: "Ca Sáng", role: "Phục vụ", in: "06:00", out: "11:30" },
-    { date: "15/09/2026", name: "Phát", shift: "Ca Tối", role: "Quản lý", in: "17:00", out: "23:00" },
+    { date: "15/09/2026", name: "Quản Lý 01", shift: "Ca Tối", role: "Quản lý", in: "17:00", out: "23:00" },
     { date: "15/09/2026", name: "Bình An", shift: "Ca Tối", role: "Pha chế", in: "17:00", out: "23:00" }
   ];
 
   state.employeesMap = {
     "Hải Nam": {},
     "Vinh": {},
-    "Phát": {},
+    "Quản Lý 01": {},
     "Bình An": {},
     "Mai Barista": {}
   };

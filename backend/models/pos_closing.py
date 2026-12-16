@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 class DailyClosingPayload(BaseModel):
     report_date: str = Field(..., description="Ngày chốt định dạng DD/MM/YYYY")
     closing_time: Optional[str] = Field(default=None, description="Giờ chốt định dạng HH:MM (Mặc định lấy giờ hiện tại)")
-    bill_pos: Optional[int] = Field(default=0, description="Doanh thu máy POS365 (VND)")
+    bill_pos: Optional[int] = Field(default=0, description="Doanh thu máy POS (VND)")
     cash_amount: int = Field(..., description="Tiền mặt đếm két (VND)")
     transfer_amount: Optional[int] = Field(default=0, description="Chuyển khoản thực nhận (VND)")
     expense_amount: Optional[int] = Field(default=0, description="Chi quầy (VND)")

@@ -128,7 +128,7 @@ class TestPosClosingFormulasAndEndpoints:
             "transfer_amount": 1800000.0,
             "expense_amount": 200000.0,
             "expense_detail": "Mua đá lạnh và nước suối quầy bar",
-            "sender_name": "Phát",
+            "sender_name": "Quản Lý 01",
             "approver_name": "Hoành"
         }
         res = client.post("/api/v1/cc/pos/daily-closing", json=payload)
@@ -140,7 +140,7 @@ class TestPosClosingFormulasAndEndpoints:
         assert record["diff"] == 0.0
         assert record["diff_status"] == "KHỚP"
         assert record["is_warning"] is False
-        assert record["sender_name"] == "Phát"
+        assert record["sender_name"] == "Quản Lý 01"
         assert record["approver_name"] == "Hoành"
 
         # Verify persisted in SQLite
@@ -235,7 +235,7 @@ class TestPosClosingFormulasAndEndpoints:
             "cash_amount": 500000.0,
             "transfer_amount": 350000.0,
             "expense_amount": 0.0,
-            "sender_name": "Thuận"
+            "sender_name": "Nhân Viên 01"
         }
         res = client.post("/api/v1/cc/pos/daily-closing", json=payload)
         assert res.status_code == 200

@@ -204,7 +204,7 @@ def test_e2e_login_rate_limit_and_admin_unlock(temp_db):
 
         # 3. Another user on the SAME cafe IP tries to log in -> Not blocked by rate limit!
         # (Will get 401 if wrong pin, but NOT 429 lockout)
-        r_other = client.post("/api/v1/cc/auth/login", json={"username": "phat", "password": "wrong_pin"}, headers=headers)
+        r_other = client.post("/api/v1/cc/auth/login", json={"username": "ql_01", "password": "wrong_pin"}, headers=headers)
         assert r_other.status_code == 401  # Not 429!
 
         # 4. Escalate 'badactor' to Tier 3 by simulating 11 failed attempts

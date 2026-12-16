@@ -17,6 +17,31 @@ def remove_accents(input_str):
     return "".join([c for c in nfkd if not unicodedata.combining(c)]).replace("đ", "d").replace("Đ", "D")
 
 
+def _has_accents(s):
+    return remove_accents(s) != str(s or "")
+
+
+def _find_unique_accent_insensitive(target, emp_keys):
+    if not target or not emp_keys:
+        return None
+    norm_t = remove_accents(target).upper().strip()
+    strip_t = norm_t.replace(" ", "")
+    matches = [
+        k for k in emp_keys
+        if remove_accents(k).upper().strip() == norm_t
+        or remove_accents(k).upper().replace(" ", "") == strip_t
+    ]
+    if len(matches) != 1:
+        return None
+    match = matches[0]
+    if _has_accents(target) and _has_accents(match):
+        t_nfc = unicodedata.normalize("NFC", str(target)).upper().replace(" ", "")
+        m_nfc = unicodedata.normalize("NFC", str(match)).upper().replace(" ", "")
+        if t_nfc != m_nfc:
+            return None
+    return match
+
+
 def resolve_staff_key(uname, acc, emp_keys):
     my_uname = uname.lower().strip()
     my_name = acc.get("full_name", "").strip()
@@ -38,17 +63,16 @@ def resolve_staff_key(uname, acc, emp_keys):
             if k == my_name or k == canon_name or get_canonical_name(k) == canon_name:
                 return k
 
-    # Ưu tiên 3: So khớp không dấu (loại trừ THIỆN / THIÊN)
+    # Ưu tiên 3: So khớp không dấu duy nhất và an toàn
     for sn in my_sheet_names:
-        if not sn:
-            continue
-        upper_sn = sn.upper()
-        if upper_sn in ["THIỆN", "THIÊN"]:
-            continue
-        norm_sn = remove_accents(sn).upper()
-        for k in emp_keys:
-            if remove_accents(k).upper() == norm_sn:
-                return k
+        matched = _find_unique_accent_insensitive(sn, emp_keys)
+        if matched:
+            return matched
+
+    if my_name:
+        matched = _find_unique_accent_insensitive(my_name, emp_keys)
+        if matched:
+            return matched
 
     # Ưu tiên 4: So khớp chính xác username
     if my_uname:
@@ -125,11 +149,18 @@ class TestStaffIdentityMatching(unittest.TestCase):
             "ĐÁNH GIÁ": [],
             "SỔ PHỤ": []
         }
-        breakdown_thien = calculate_staff_payslip_breakdown(target_nv_name, "9", mock_data, staff_accounts=staff_accounts)
-        self.assertEqual(breakdown_thien.get("staff_name"), target_nv_name)
-        self.assertEqual(breakdown_thien.get("total_shifts"), 3)
+        breakdown_nv = calculate_staff_payslip_breakdown(target_nv_name, "9", mock_data, staff_accounts=staff_accounts)
+        self.assertEqual(breakdown_nv.get("staff_name"), target_nv_name)
+        self.assertEqual(breakdown_nv.get("total_shifts"), 3)
         # Ca sáng 1/9 (360p <= 330p+30p OT), Ca sáng 2/9 (440p pending -> 330p), Ca tối 2/9 (335p <= 360p) = 1025p = 17.08h
-        self.assertEqual(breakdown_thien.get("total_hours"), 17.08)
+        self.assertEqual(breakdown_nv.get("total_hours"), 17.08)
+
+    def test_distinct_accented_names_never_collide(self):
+        """Hai tên khác dấu (vd: Bình / Bính, Ân / ẤN) không được gán nhầm khi fallback không dấu."""
+        self.assertIsNone(resolve_staff_key("staff_a", {"full_name": "Bình", "sheet_names": []}, ["Bính"]))
+        self.assertIsNone(resolve_staff_key("staff_b", {"full_name": "Ân", "sheet_names": []}, ["ẤN"]))
+        self.assertIsNone(resolve_staff_key("staff_c", {"full_name": "An", "sheet_names": []}, ["Ân", "Ấn"]))
+        self.assertEqual(resolve_staff_key("nv01", {"full_name": "Nhân Viên 01", "sheet_names": []}, ["NHANVIEN01"]), "NHANVIEN01")
 
     def test_strict_matching_all_accounts(self):
         """Kiểm tra toàn bộ danh bạ không tài khoản nào bị dính lỗi substring includes hoặc nhầm dấu."""

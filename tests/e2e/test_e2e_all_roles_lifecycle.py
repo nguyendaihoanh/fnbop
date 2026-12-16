@@ -330,15 +330,20 @@ def test_sa5_small_store_roster_and_skill_relaxation():
     assert solver_meta.get("small_store_mode") is True
     assert solver_meta.get("skill_mask_enabled") is True
 
-    # 3. Kiểm tra nới lỏng giới tính cho quán toàn Nữ
-    gender_strict, _ = validate_service_gender_pair(
-        "pha_che_pt", "phuc_vu_pt", small_staff_dict, shift_key="toi", allow_relaxation=False
-    )
-    assert gender_strict is False, "Chế độ nghiêm ngặt yêu cầu có Nam có Nữ"
-    gender_relaxed, _ = validate_service_gender_pair(
-        "pha_che_pt", "phuc_vu_pt", small_staff_dict, shift_key="toi", allow_relaxation=True
-    )
-    assert gender_relaxed is True, "Quán nhỏ toàn Nữ được nới lỏng an toàn"
+    # 3. Kiểm tra nới lỏng giới tính cho quán toàn Nữ (khi bật gender_constraints)
+    from unittest.mock import patch
+    from services.store_config import get_store_config
+    enabled_cfg = copy.deepcopy(get_store_config())
+    enabled_cfg.setdefault("roster_rules", {}).setdefault("gender_constraints", {})["enabled"] = True
+    with patch("services.store_config.get_store_config", return_value=enabled_cfg):
+        gender_strict, _ = validate_service_gender_pair(
+            "pha_che_pt", "phuc_vu_pt", small_staff_dict, shift_key="toi", allow_relaxation=False
+        )
+        assert gender_strict is False, "Chế độ nghiêm ngặt yêu cầu có Nam có Nữ"
+        gender_relaxed, _ = validate_service_gender_pair(
+            "pha_che_pt", "phuc_vu_pt", small_staff_dict, shift_key="toi", allow_relaxation=True
+        )
+        assert gender_relaxed is True, "Quán nhỏ toàn Nữ được nới lỏng an toàn"
 
 
 # ==============================================================================

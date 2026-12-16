@@ -1,6 +1,6 @@
 // ==========================================================================
 // E2E AUTOMATED SIMULATION: STAFF ACCOUNT FULL JOURNEY (ROLE: STAFF)
-// Persona: Nguyễn Văn Thuận (username: "thuan", Role: STAFF, Position: SERVICE)
+// Persona: Nhân Viên 01 (username: "nv_01", Role: STAFF, Position: SERVICE)
 // ==========================================================================
 
 import assert from "assert";

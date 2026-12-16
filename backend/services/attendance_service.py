@@ -5,6 +5,7 @@ import os
 import sys
 import json
 import time
+import logging
 import threading
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
@@ -14,6 +15,8 @@ from services.storage import safe_json_read, safe_json_write, get_file_lock
 from services.roster_service import load_roster_data
 from services.send_telegram import send_telegram_alert
 from services.auth import normalize_str, load_staff_auth
+
+logger = logging.getLogger("attendance_service")
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _PROJECT_DIR = os.path.dirname(_BASE_DIR)
@@ -233,7 +236,8 @@ def load_attendance_logs_from_sqlite() -> List[Dict[str, Any]]:
             rows.append(d)
         conn.close()
         return rows
-    except Exception:
+    except Exception as e:
+        logger.warning(f"Failed loading attendance logs from SQLite: {e}")
         return []
 
 
@@ -251,8 +255,8 @@ def load_attendance_logs() -> List[Dict[str, Any]]:
         db_path = get_db_path()
         if db_path and os.path.exists(db_path):
             return load_attendance_logs_from_sqlite()
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning(f"Primary SQLite attendance check failed: {e}")
 
     db_logs = load_attendance_logs_from_sqlite()
     if db_logs:
@@ -263,8 +267,8 @@ def load_attendance_logs() -> List[Dict[str, Any]]:
     if legacy_logs:
         try:
             sync_attendance_logs_to_sqlite(legacy_logs)
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Failed syncing legacy attendance logs to SQLite: {e}")
     return legacy_logs
 
 
@@ -457,8 +461,8 @@ def save_attendance_logs(logs: List[Dict[str, Any]]):
             from services.storage import is_runtime_json_sync_enabled
             if is_runtime_json_sync_enabled():
                 safe_json_write(target_file, logs)
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Failed syncing attendance logs JSON fallback: {e}")
 
 
 def calculate_shift_duration_minutes(checkin_date: str, checkin_time: str, checkout_time: str) -> int:

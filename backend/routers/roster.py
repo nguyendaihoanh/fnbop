@@ -608,187 +608,188 @@ def update_shift_slot(request: Request, data: UpdateShiftSlotRequest):
     active_info, next_info = get_active_and_next_week_ids()
     target_week_id = active_info["week_id"] if data.week_id == "current" else (next_info["week_id"] if data.week_id in [None, "next"] else data.week_id)
 
-    roster_data = load_roster_data()
-    week_entry = roster_data.get("weeks", {}).get(target_week_id)
-    if not week_entry:
-        raise HTTPException(status_code=404, detail="Không tìm thấy dữ liệu tuần")
+    with _roster_lock:
+        roster_data = load_roster_data()
+        week_entry = roster_data.get("weeks", {}).get(target_week_id)
+        if not week_entry:
+            raise HTTPException(status_code=404, detail="Không tìm thấy dữ liệu tuần")
 
-    staff_auth = load_staff_auth()
-    accounts = staff_auth.get("staff_accounts", {})
-    managers = [u for u, a in accounts.items() if a.get("role") == "MANAGER" and a.get("status") != "INACTIVE"]
-    default_mgr = managers[0] if managers else None
+        staff_auth = load_staff_auth()
+        accounts = staff_auth.get("staff_accounts", {})
+        managers = [u for u, a in accounts.items() if a.get("role") == "MANAGER" and a.get("status") != "INACTIVE"]
+        default_mgr = managers[0] if managers else None
 
-    shifts = week_entry.setdefault("shifts", {})
-    if data.date not in shifts:
-        store_cfg = get_store_config()
-        sang_cfg = store_cfg.get("shifts", {}).get("sang", {})
-        toi_cfg = store_cfg.get("shifts", {}).get("toi", {})
-        dt = datetime.datetime.strptime(data.date, "%Y-%m-%d").date()
-        is_weekend = (dt.isocalendar()[2] in [6, 7])
-        m_req = get_shift_role_requirements(sang_cfg, is_weekend=is_weekend)
-        e_req = get_shift_role_requirements(toi_cfg, is_weekend=is_weekend)
-        shifts[data.date] = {
-            "morning": {
-                "time": f"{sang_cfg.get('official_start', '06:00')} - {sang_cfg.get('official_end', '11:30')}",
-                "manager": None,
-                "barista": None,
-                "baristas": [None] * m_req.get("barista", 1),
-                "service": [None] * m_req.get("service", 2)
-            },
-            "evening": {
-                "time": f"{toi_cfg.get('official_start', '17:00')} - {toi_cfg.get('official_end', '23:00')}",
-                "manager": None,
-                "barista": None,
-                "baristas": [None] * e_req.get("barista", 1 if is_weekend else 0) if e_req.get("barista", 0) > 0 else [],
-                "service": [None] * e_req.get("service", 2),
-                "service_17": None,
-                "service_18": None
+        shifts = week_entry.setdefault("shifts", {})
+        if data.date not in shifts:
+            store_cfg = get_store_config()
+            sang_cfg = store_cfg.get("shifts", {}).get("sang", {})
+            toi_cfg = store_cfg.get("shifts", {}).get("toi", {})
+            dt = datetime.datetime.strptime(data.date, "%Y-%m-%d").date()
+            is_weekend = (dt.isocalendar()[2] in [6, 7])
+            m_req = get_shift_role_requirements(sang_cfg, is_weekend=is_weekend)
+            e_req = get_shift_role_requirements(toi_cfg, is_weekend=is_weekend)
+            shifts[data.date] = {
+                "morning": {
+                    "time": f"{sang_cfg.get('official_start', '06:00')} - {sang_cfg.get('official_end', '11:30')}",
+                    "manager": None,
+                    "barista": None,
+                    "baristas": [None] * m_req.get("barista", 1),
+                    "service": [None] * m_req.get("service", 2)
+                },
+                "evening": {
+                    "time": f"{toi_cfg.get('official_start', '17:00')} - {toi_cfg.get('official_end', '23:00')}",
+                    "manager": None,
+                    "barista": None,
+                    "baristas": [None] * e_req.get("barista", 1 if is_weekend else 0) if e_req.get("barista", 0) > 0 else [],
+                    "service": [None] * e_req.get("service", 2),
+                    "service_17": None,
+                    "service_18": None
+                }
             }
-        }
-    day_shift = shifts[data.date]
+        day_shift = shifts[data.date]
 
-    target_user = normalize_str(data.username) if data.username else None
-    period = data.shift_period.lower()
-    slot = data.slot_type.lower()
+        target_user = normalize_str(data.username) if data.username else None
+        period = data.shift_period.lower()
+        slot = data.slot_type.lower()
 
-    if target_user and slot != "manager" and not slot.startswith("manager_"):
-        found_acc = accounts.get(data.username) or accounts.get(target_user)
-        if not found_acc:
-            for k, a in accounts.items():
-                if str(data.username).lower() == k.lower() or target_user == normalize_str(k) or target_user in [normalize_str(al) for al in a.get("aliases", [])]:
-                    found_acc = a
-                    break
-        if not found_acc or found_acc.get("status") == "INACTIVE":
-            raise HTTPException(status_code=400, detail="Nhân sự phân ca không hợp lệ hoặc đã nghỉ việc")
+        if target_user and slot != "manager" and not slot.startswith("manager_"):
+            found_acc = accounts.get(data.username) or accounts.get(target_user)
+            if not found_acc:
+                for k, a in accounts.items():
+                    if str(data.username).lower() == k.lower() or target_user == normalize_str(k) or target_user in [normalize_str(al) for al in a.get("aliases", [])]:
+                        found_acc = a
+                        break
+            if not found_acc or found_acc.get("status") == "INACTIVE":
+                raise HTTPException(status_code=400, detail="Nhân sự phân ca không hợp lệ hoặc đã nghỉ việc")
 
-    target = day_shift.setdefault(period, {})
-    slot_clean = slot.lower()
+        target = day_shift.setdefault(period, {})
+        slot_clean = slot.lower()
 
-    # 1. MANAGER
-    if slot_clean == "manager" or slot_clean.startswith("manager_"):
-        target["manager"] = target_user
-        if slot_clean.startswith("manager_"):
-            try:
-                idx = int(slot_clean.split("_")[1])
-                if not isinstance(target.get("managers"), list):
-                    target["managers"] = [target.get("manager")] if target.get("manager") else []
-                while len(target["managers"]) <= idx:
-                    target["managers"].append(None)
-                target["managers"][idx] = target_user
-            except Exception:
-                pass
+        # 1. MANAGER
+        if slot_clean == "manager" or slot_clean.startswith("manager_"):
+            target["manager"] = target_user
+            if slot_clean.startswith("manager_"):
+                try:
+                    idx = int(slot_clean.split("_")[1])
+                    if not isinstance(target.get("managers"), list):
+                        target["managers"] = [target.get("manager")] if target.get("manager") else []
+                    while len(target["managers"]) <= idx:
+                        target["managers"].append(None)
+                    target["managers"][idx] = target_user
+                except Exception:
+                    pass
 
-    # 2. BARISTA
-    elif slot_clean == "barista" or slot_clean.startswith("barista_"):
-        if slot_clean == "barista":
-            target["barista"] = target_user
-            if isinstance(target.get("baristas"), list):
-                if target["baristas"]:
-                    target["baristas"][0] = target_user
-                else:
-                    target["baristas"] = [target_user]
-        else:
-            try:
-                idx = int(slot_clean.split("_")[1])
-                if not isinstance(target.get("baristas"), list):
-                    target["baristas"] = [target.get("barista")] if target.get("barista") else []
-                while len(target["baristas"]) <= idx:
-                    target["baristas"].append(None)
-                target["baristas"][idx] = target_user
-                if idx == 0:
-                    target["barista"] = target_user
-            except Exception:
+        # 2. BARISTA
+        elif slot_clean == "barista" or slot_clean.startswith("barista_"):
+            if slot_clean == "barista":
                 target["barista"] = target_user
+                if isinstance(target.get("baristas"), list):
+                    if target["baristas"]:
+                        target["baristas"][0] = target_user
+                    else:
+                        target["baristas"] = [target_user]
+            else:
+                try:
+                    idx = int(slot_clean.split("_")[1])
+                    if not isinstance(target.get("baristas"), list):
+                        target["baristas"] = [target.get("barista")] if target.get("barista") else []
+                    while len(target["baristas"]) <= idx:
+                        target["baristas"].append(None)
+                    target["baristas"][idx] = target_user
+                    if idx == 0:
+                        target["barista"] = target_user
+                except Exception:
+                    target["barista"] = target_user
 
-    # 3. SERVICE
-    elif slot_clean.startswith("service") or slot_clean in ["service_17", "service_18"]:
-        if not isinstance(target.get("service"), list):
-            target["service"] = []
-            if target.get("service_17"):
-                target["service"].append(target.get("service_17"))
-            if target.get("service_18"):
-                target["service"].append(target.get("service_18"))
+        # 3. SERVICE
+        elif slot_clean.startswith("service") or slot_clean in ["service_17", "service_18"]:
+            if not isinstance(target.get("service"), list):
+                target["service"] = []
+                if target.get("service_17"):
+                    target["service"].append(target.get("service_17"))
+                if target.get("service_18"):
+                    target["service"].append(target.get("service_18"))
 
-        idx = 0
-        if slot_clean == "service_1":
             idx = 0
-        elif slot_clean == "service_2":
-            idx = 1
-        elif slot_clean == "service_17":
-            idx = 0
-            target["service_17"] = target_user
-        elif slot_clean == "service_18":
-            idx = 1
-            target["service_18"] = target_user
-        elif "_" in slot_clean:
-            try:
-                idx = int(slot_clean.split("_")[1])
-            except Exception:
+            if slot_clean == "service_1":
                 idx = 0
-
-        while len(target["service"]) <= idx:
-            target["service"].append(None)
-
-        if target_user:
-            other_services = [target["service"][j] for j in range(len(target["service"])) if j != idx and target["service"][j]]
-            for other_s in other_services:
-                valid, msg = validate_service_gender_pair(target_user, other_s, accounts, shift_key=period)
-                if not valid:
-                    raise HTTPException(status_code=400, detail=msg)
-
-        target["service"][idx] = target_user
-        if period == "evening":
-            if idx == 0:
+            elif slot_clean == "service_2":
+                idx = 1
+            elif slot_clean == "service_17":
+                idx = 0
                 target["service_17"] = target_user
-            elif idx == 1:
+            elif slot_clean == "service_18":
+                idx = 1
                 target["service_18"] = target_user
+            elif "_" in slot_clean:
+                try:
+                    idx = int(slot_clean.split("_")[1])
+                except Exception:
+                    idx = 0
 
-    # 4. REINFORCEMENT (Nhân sự tăng cường đột xuất)
-    elif slot_clean == "reinforcement" or slot_clean.startswith("reinforcement"):
-        reinforcements = target.setdefault("reinforcements", [])
-        if target_user:
-            assigned_in_shift = set()
-            if target.get("manager"): assigned_in_shift.add(str(target["manager"]).lower())
-            if target.get("barista"): assigned_in_shift.add(str(target["barista"]).lower())
-            for s in (target.get("baristas") or []):
-                if s: assigned_in_shift.add(str(s).lower())
-            for s in (target.get("service") or []):
-                if s: assigned_in_shift.add(str(s).lower())
-            for r in reinforcements:
-                r_u = r.get("username") if isinstance(r, dict) else r
-                if r_u: assigned_in_shift.add(str(r_u).lower())
+            while len(target["service"]) <= idx:
+                target["service"].append(None)
 
-            if target_user.lower() in assigned_in_shift:
-                raise HTTPException(status_code=400, detail="Nhân sự đã có mặt trong ca trực này")
+            if target_user:
+                other_services = [target["service"][j] for j in range(len(target["service"])) if j != idx and target["service"][j]]
+                for other_s in other_services:
+                    valid, msg = validate_service_gender_pair(target_user, other_s, accounts, shift_key=period)
+                    if not valid:
+                        raise HTTPException(status_code=400, detail=msg)
 
-            acc_info = accounts.get(target_user) or accounts.get(data.username) or {}
-            reinforcements.append({
-                "username": target_user,
-                "full_name": acc_info.get("full_name") or target_user,
-                "role": "Phục vụ",
-                "added_at": datetime.datetime.now().isoformat(),
-                "added_by": user.get("sub", "MANAGER")
-            })
-
-    # Two-way sync: Synchronize updated slot into week_entry["days"] structure
-    try:
-        dt_val = datetime.datetime.strptime(data.date, "%Y-%m-%d").date()
-        day_names = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-        d_key = day_names[dt_val.weekday()]
-        if "days" in week_entry and isinstance(week_entry["days"], dict) and d_key in week_entry["days"]:
-            d_obj = week_entry["days"][d_key]
-            period_key = "sang" if period == "morning" else "toi"
-            p_obj = d_obj.setdefault(period_key, {})
-            p_obj["barista"] = target.get("baristas", [target.get("barista")]) if (target.get("barista") or target.get("baristas")) else []
-            p_obj["service"] = [s for s in target.get("service", []) if s]
-            p_obj["reinforcements"] = [r for r in target.get("reinforcements", []) if r]
+            target["service"][idx] = target_user
             if period == "evening":
-                p_obj["service_17"] = target.get("service_17")
-                p_obj["service_18"] = target.get("service_18")
-    except Exception:
-        pass
+                if idx == 0:
+                    target["service_17"] = target_user
+                elif idx == 1:
+                    target["service_18"] = target_user
 
-    save_roster_data(roster_data)
+        # 4. REINFORCEMENT (Nhân sự tăng cường đột xuất)
+        elif slot_clean == "reinforcement" or slot_clean.startswith("reinforcement"):
+            reinforcements = target.setdefault("reinforcements", [])
+            if target_user:
+                assigned_in_shift = set()
+                if target.get("manager"): assigned_in_shift.add(str(target["manager"]).lower())
+                if target.get("barista"): assigned_in_shift.add(str(target["barista"]).lower())
+                for s in (target.get("baristas") or []):
+                    if s: assigned_in_shift.add(str(s).lower())
+                for s in (target.get("service") or []):
+                    if s: assigned_in_shift.add(str(s).lower())
+                for r in reinforcements:
+                    r_u = r.get("username") if isinstance(r, dict) else r
+                    if r_u: assigned_in_shift.add(str(r_u).lower())
+
+                if target_user.lower() in assigned_in_shift:
+                    raise HTTPException(status_code=400, detail="Nhân sự đã có mặt trong ca trực này")
+
+                acc_info = accounts.get(target_user) or accounts.get(data.username) or {}
+                reinforcements.append({
+                    "username": target_user,
+                    "full_name": acc_info.get("full_name") or target_user,
+                    "role": "Phục vụ",
+                    "added_at": datetime.datetime.now().isoformat(),
+                    "added_by": user.get("sub", "MANAGER")
+                })
+
+        # Two-way sync: Synchronize updated slot into week_entry["days"] structure
+        try:
+            dt_val = datetime.datetime.strptime(data.date, "%Y-%m-%d").date()
+            day_names = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+            d_key = day_names[dt_val.weekday()]
+            if "days" in week_entry and isinstance(week_entry["days"], dict) and d_key in week_entry["days"]:
+                d_obj = week_entry["days"][d_key]
+                period_key = "sang" if period == "morning" else "toi"
+                p_obj = d_obj.setdefault(period_key, {})
+                p_obj["barista"] = target.get("baristas", [target.get("barista")]) if (target.get("barista") or target.get("baristas")) else []
+                p_obj["service"] = [s for s in target.get("service", []) if s]
+                p_obj["reinforcements"] = [r for r in target.get("reinforcements", []) if r]
+                if period == "evening":
+                    p_obj["service_17"] = target.get("service_17")
+                    p_obj["service_18"] = target.get("service_18")
+        except Exception:
+            pass
+
+        save_roster_data(roster_data)
 
     return {
         "success": True,

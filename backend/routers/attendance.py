@@ -22,6 +22,8 @@ import threading
 import ipaddress
 import inspect
 from datetime import datetime, timedelta
+
+_CANCELLED_STATUSES = ("CANCELLED", "CANCELLED_MISTAKE")
 from typing import Optional, Dict, Any, List, Tuple
 from fastapi import APIRouter, Request, HTTPException, Header, Query, Depends
 from pydantic import BaseModel
@@ -396,6 +398,8 @@ def get_attendance_status(
                 s_cutoff = 180
 
             for log in logs:
+                if log.get("status") in _CANCELLED_STATUSES:
+                    continue
                 if log.get("username") == target_username and log.get("checkout_time") is None:
                     ld_str = log.get("date")
                     sh_key = log.get("shift_key", "sang")
@@ -446,6 +450,8 @@ def get_attendance_status(
                 save_attendance_logs(logs)
 
             for log in reversed(logs):
+                if log.get("status") in _CANCELLED_STATUSES:
+                    continue
                 if log.get("username") == target_username and log.get("date") == today_str:
                     if log.get("checkout_time") is None and active_record is None:
                         active_record = log
@@ -704,7 +710,7 @@ def checkin_attendance(request: Request, payload: CheckinPayload):
                     if (lg.get("date") == today_str and
                         lg.get("shift_key") == "toi" and
                         lg.get("username") != payload.username and
-                        lg.get("status") not in ("CANCELLED", "CANCELLED_MISTAKE")):
+                        lg.get("status") not in _CANCELLED_STATUSES):
                         lg_cin = str(lg.get("checkin_time") or "")
                         if ":" in lg_cin:
                             try:
@@ -725,9 +731,10 @@ def checkin_attendance(request: Request, payload: CheckinPayload):
         
         # Check if already checked in and currently in progress
         for log in logs:
-            if (log.get("username") == payload.username and 
-                log.get("date") == today_str and 
-                log.get("shift_key") == shift_key and 
+            if (log.get("username") == payload.username and
+                log.get("date") == today_str and
+                log.get("shift_key") == shift_key and
+                log.get("status") not in _CANCELLED_STATUSES and
                 log.get("checkout_time") is None):
                 return {
                     "status": "already_checked_in",
@@ -737,9 +744,10 @@ def checkin_attendance(request: Request, payload: CheckinPayload):
 
         # Check if already completed this shift today (prevent duplicate punch-in)
         for log in logs:
-            if (log.get("username") == payload.username and 
-                log.get("date") == today_str and 
-                log.get("shift_key") == shift_key and 
+            if (log.get("username") == payload.username and
+                log.get("date") == today_str and
+                log.get("shift_key") == shift_key and
+                log.get("status") not in _CANCELLED_STATUSES and
                 log.get("checkout_time") is not None and
                 not payload.dev_override_wifi):
                 raise HTTPException(
@@ -749,7 +757,8 @@ def checkin_attendance(request: Request, payload: CheckinPayload):
 
         # Auto-resolve prior unclosed shift from earlier today or previous days (Orphan Shift Prevention)
         for log in logs:
-            if (log.get("username") == payload.username and 
+            if (log.get("username") == payload.username and
+                log.get("status") not in _CANCELLED_STATUSES and
                 log.get("checkout_time") is None):
                 prev_shift_key = log.get("shift_key", "sang")
                 prev_std_end = log.get("scheduled_end") or ("11:30" if prev_shift_key == "sang" else "23:00")
@@ -908,6 +917,8 @@ def checkout_attendance(request: Request, payload: CheckoutPayload):
         # Find active check-in record for this user
         target_record = None
         for log in reversed(logs):
+            if log.get("status") in _CANCELLED_STATUSES:
+                continue
             if log.get("username") == payload.username and log.get("checkout_time") is None:
                 target_record = log
                 break
@@ -1151,6 +1162,8 @@ def get_pending_checkouts(auth: Dict[str, Any] = Depends(verify_manager_or_admin
         today_str = now.strftime("%d/%m/%Y")
         
         for log in logs:
+            if log.get("status") in _CANCELLED_STATUSES:
+                continue
             if log.get("checkout_time") is None:
                 # Check age
                 created_at_str = log.get("created_at")
@@ -1555,6 +1568,8 @@ def reopen_shift(
 
         if not target_record and payload.username:
             for log in reversed(logs):
+                if log.get("status") in _CANCELLED_STATUSES:
+                    continue
                 if log.get("username") == payload.username and log.get("date") == today_str and log.get("checkout_time") is not None:
                     target_record = log
                     break

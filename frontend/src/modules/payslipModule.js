@@ -108,15 +108,14 @@ export function renderTabPayslip() {
   let allCalculatedStaff = Object.values(staffAgg).map(s => {
     const hours = (s.mins / 60).toFixed(1);
     const bSummary = getStaffBonusSummary(m, s.name);
-    const aSummary = (m === '8') ? 0 : getStaffAdvanceSummary(m, s.name);
+    const aSummary = getStaffAdvanceSummary(m, s.name);
     const dSummary = getStaffDeductionSummary(m, s.name);
 
     let latePenalty = 0;
-    const enablePenalties = (m !== '8');
-    if (enablePenalties && s.lateOver30Count > 0) {
+    if (s.lateOver30Count > 0) {
       latePenalty += s.lateOver30Count * POLICY.LATE_INSTANT_FINE_AMOUNT;
     }
-    for (let i = 1; enablePenalties && i <= s.lateOver10Count && i <= POLICY.LATE_PENALTIES.length; i++) {
+    for (let i = 1; i <= s.lateOver10Count && i <= POLICY.LATE_PENALTIES.length; i++) {
       const rule = POLICY.LATE_PENALTIES[i - 1];
       if (rule.action === 'fine') {
         latePenalty += rule.amount;
@@ -284,10 +283,13 @@ export function renderTabPayslip() {
   });
 }
 
+const _inFlightStaffSummaryKeys = new Set();
+
 export async function fetchServerPayrollSummary(month, staffName) {
-  const token = localStorage.getItem('vnaigc_jwt');
+  const token = (typeof localStorage !== 'undefined') ? localStorage.getItem('vnaigc_jwt') : null;
   if (!token) return null;
   const m = month || currentRealtimeMonth;
+  state.serverPayrollSummaryCache = state.serverPayrollSummaryCache || {};
   const cacheKey = `${m}_${staffName || 'all'}`;
   if (state.serverPayrollSummaryCache[cacheKey]) {
     return state.serverPayrollSummaryCache[cacheKey];
@@ -303,6 +305,13 @@ export async function fetchServerPayrollSummary(month, staffName) {
       const data = await res.json();
       const b = data.breakdown || (data.summaries ? data.summaries[0] : data);
       state.serverPayrollSummaryCache[cacheKey] = b;
+      if (staffName) {
+        state.serverPayrollSummaryCache[`${m}_${getCanonicalStaffName(staffName)}`] = b;
+      }
+      if (b && b.staff_name) {
+        state.serverPayrollSummaryCache[`${m}_${b.staff_name}`] = b;
+        state.serverPayrollSummaryCache[`${m}_${getCanonicalStaffName(b.staff_name)}`] = b;
+      }
       return b;
     }
   } catch (e) {
@@ -373,26 +382,25 @@ export function generatePayslipHtml(staffName, serverBreakdown = null) {
   let totalBonus = bSummary.total;
   let totalReceived = standardCost + otCost + totalBonus;
 
-  let aSummary = (m === '8') ? 0 : getStaffAdvanceSummary(m, staffName);
-  const aList = (m === '8') ? [] : getStaffAdvances(m, staffName);
+  let aSummary = getStaffAdvanceSummary(m, staffName);
+  const aList = getStaffAdvances(m, staffName);
   let bankTransfer = Math.max(0, standardCost + otCost + bSummary.bank - aSummary);
 
   let totalHours = ((standardMins + otMins) / 60).toFixed(1);
   let standardHours = (standardMins / 60).toFixed(1);
   let otHours = (otMins / 60).toFixed(1);
   const roleLabel = (emp && emp.role) ? emp.role : getStaffRole(staffName);
-  const isManagerViolation = (m === '8') ? false : (roleLabel.toLowerCase().includes('quản lý') && lateOver10Count >= 5);
+  const isManagerViolation = (roleLabel.toLowerCase().includes('quản lý') && lateOver10Count >= 5);
 
   // B5: Progressive discipline penalties & incident deductions
   let totalPenalty = 0;
   let penaltyDetails = [];
-  const enablePenalties = (m !== '8');
-  if (enablePenalties && lateOver30Count > 0) {
+  if (lateOver30Count > 0) {
     const instantFine = lateOver30Count * POLICY.LATE_INSTANT_FINE_AMOUNT;
     totalPenalty += instantFine;
     penaltyDetails.push(`Trễ >30p: ${lateOver30Count} lần × ${fmtMoney.format(POLICY.LATE_INSTANT_FINE_AMOUNT).replace('₫','đ')}`);
   }
-  for (let i = 1; enablePenalties && i <= lateOver10Count && i <= POLICY.LATE_PENALTIES.length; i++) {
+  for (let i = 1; i <= lateOver10Count && i <= POLICY.LATE_PENALTIES.length; i++) {
     const rule = POLICY.LATE_PENALTIES[i - 1];
     if (rule.action === 'fine') {
       totalPenalty += rule.amount;
@@ -410,23 +418,37 @@ export function generatePayslipHtml(staffName, serverBreakdown = null) {
     });
   }
 
-  const sB = serverBreakdown || (state.serverPayrollSummaryCache ? state.serverPayrollSummaryCache[`${m}_${staffName}`] : null);
+  const sB = serverBreakdown || (
+    state.serverPayrollSummaryCache
+      ? (state.serverPayrollSummaryCache[`${m}_${staffName}`] || state.serverPayrollSummaryCache[`${m}_${getCanonicalStaffName(staffName)}`])
+      : null
+  );
   const isServerVerified = !!sB;
+  let displayLateCount = lateOver10Count;
 
   if (sB) {
     standardCost = Number(sB.standard_pay || 0);
     otCost = 0;
     totalBonus = Number(sB.eval_bonus || 0);
     totalReceived = Number(sB.gross_salary || (standardCost + totalBonus));
-    const currentAdvance = (m === '8') ? 0 : getStaffAdvanceSummary(m, staffName);
+    const currentAdvance = getStaffAdvanceSummary(m, staffName);
     aSummary = Math.max(Number(sB.advance_amount || 0), currentAdvance);
     if (sB.late_penalty_total != null || sB.eval_deductions != null) {
       totalPenalty = Number(sB.late_penalty_total || 0) + Number(sB.eval_deductions || 0);
+      if (Number(sB.late_penalty_total || 0) === 0) {
+        displayLateCount = 0;
+      }
     } else if (sB.total_deductions != null) {
       totalPenalty = Math.max(0, Number(sB.total_deductions) - aSummary);
     }
-    if (sB.violations && Array.isArray(sB.violations) && sB.violations.length > 0) {
+    if (Array.isArray(sB.violations)) {
       penaltyDetails = sB.violations.map(v => escapeHtml(v));
+      if (Number(sB.eval_deductions || 0) > 0 && dSummary.list && dSummary.list.length > 0) {
+        dSummary.list.forEach(d => {
+          const label = `${escapeHtml(d.reason || 'Kỷ luật sự cố')}: -${fmtMoney.format(d.amount).replace('₫','đ')}`;
+          if (!penaltyDetails.includes(label)) penaltyDetails.push(label);
+        });
+      }
     }
     bankTransfer = Math.max(0, standardCost - aSummary);
     totalHours = Number(sB.total_hours || 0).toFixed(1);
@@ -624,7 +646,7 @@ export function generatePayslipHtml(staffName, serverBreakdown = null) {
                 </span>
             </div>
             <div class="rc-row rc-row-penalty"${totalPenalty > 0 ? ' data-penalty="true"' : ''}>
-                <span class="rc-row-title"${totalPenalty > 0 ? ' style="color: var(--accent-coral); font-weight: 600;"' : ''}>Khấu trừ vi phạm &amp; Kỷ luật (${lateOver10Count} lần trễ${dSummary.count > 0 ? ` • ${dSummary.count} phạt vi phạm` : ''})</span>
+                <span class="rc-row-title"${totalPenalty > 0 ? ' style="color: var(--accent-coral); font-weight: 600;"' : ''}>Khấu trừ vi phạm &amp; Kỷ luật (${displayLateCount} lần trễ${dSummary.count > 0 ? ` • ${dSummary.count} phạt vi phạm` : ''})</span>
                 <span class="rc-row-val tabular-nums${totalPenalty > 0 ? '' : ' text-muted'}"${totalPenalty > 0 ? ' style="color: var(--accent-coral); font-weight: 700;"' : ''}>
                     -${fmtMoney.format(totalPenalty).replace('₫', 'đ')}
                     ${penaltyDetails.length > 0 ? `<div style="font-size:12px; opacity:0.85; margin-top:2px; font-weight:400;">(${penaltyDetails.join(' • ')})</div>` : ''}
@@ -1261,7 +1283,20 @@ export function renderStaffPortal() {
 
   let receiptHtml = '';
   if (staffName) {
-    receiptHtml = generatePayslipHtml(staffName);
+    const canonStaff = getCanonicalStaffName(staffName);
+    const cacheKey = `${m}_${staffName}`;
+    const sB = state.serverPayrollSummaryCache
+      ? (state.serverPayrollSummaryCache[cacheKey] || state.serverPayrollSummaryCache[`${m}_${canonStaff}`])
+      : null;
+    const hasToken = (typeof localStorage !== 'undefined') && !!localStorage.getItem('vnaigc_jwt');
+    if (!sB && hasToken && !_inFlightStaffSummaryKeys.has(cacheKey)) {
+      _inFlightStaffSummaryKeys.add(cacheKey);
+      fetchServerPayrollSummary(m, staffName)
+        .then((res) => { if (res) renderStaffPortal(); })
+        .catch(() => {})
+        .finally(() => { _inFlightStaffSummaryKeys.delete(cacheKey); });
+    }
+    receiptHtml = generatePayslipHtml(staffName, sB || null);
   } else {
     receiptHtml = `<div style="text-align:center; padding:30px 10px; color:var(--text-secondary);">Chưa có dữ liệu ca trực của bạn trong tháng ${m}.</div>`;
   }
@@ -1982,6 +2017,25 @@ if (typeof window !== 'undefined') {
   window.getStaffDisbursementRecord = getStaffDisbursementRecord;
 }
 
+export function populateLedgerMonthSelect(monthSelect, preferredMonth) {
+  if (!monthSelect) return;
+  const year = new Date().getFullYear();
+  const target = String(preferredMonth || (state.currentMonth && state.currentMonth !== 'all' ? state.currentMonth : '') || currentRealtimeMonth).trim();
+  const options = [];
+  for (let m = 1; m <= 12; m++) {
+    options.push(`<option value="${m}">Tháng ${m}/${year}</option>`);
+  }
+  monthSelect.innerHTML = options.join('');
+  monthSelect.value = target;
+  if (!monthSelect.value && target) {
+    const opt = document.createElement('option');
+    opt.value = target;
+    opt.textContent = `Tháng ${target}/${year}`;
+    monthSelect.appendChild(opt);
+    monthSelect.value = target;
+  }
+}
+
 export function openLedgerEntryModal(staffName = '', defaultType = 'advance') {
   state.editingLedgerId = null;
   state.editingLedgerStaff = null;
@@ -2015,10 +2069,10 @@ export function openLedgerEntryModal(staffName = '', defaultType = 'advance') {
     }
   }
 
-  // Populate month
+  // Populate month dynamically for all 12 months
   if (monthSelect) {
-    const curM = state.currentMonth === 'all' ? (state.monthsAvailable[state.monthsAvailable.length - 1] || currentRealtimeMonth) : state.currentMonth;
-    monthSelect.value = curM;
+    const curM = (state.currentMonth && state.currentMonth !== 'all') ? String(state.currentMonth) : String(state.monthsAvailable[state.monthsAvailable.length - 1] || currentRealtimeMonth);
+    populateLedgerMonthSelect(monthSelect, curM);
   }
 
   if (typeSelect) {
@@ -2077,7 +2131,10 @@ export function editStaffLedger(id, staffName, amount, type, reason, month) {
     staffSelect.value = staffName;
   }
 
-  if (monthSelect) monthSelect.value = month || state.currentMonth || currentRealtimeMonth;
+  if (monthSelect) {
+    const targetM = month || (state.currentMonth && state.currentMonth !== 'all' ? state.currentMonth : '') || currentRealtimeMonth;
+    populateLedgerMonthSelect(monthSelect, targetM);
+  }
   if (typeSelect) typeSelect.value = 'advance';
   if (methodSelect) methodSelect.value = (type === 'bank' || type === 'ck') ? 'bank' : 'cash';
   if (amountInput) amountInput.value = fmtNum.format(Number(amount) || 0);

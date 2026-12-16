@@ -121,7 +121,7 @@ Object.defineProperty(globalThis.navigator, 'vibrate', {
 
 // Mock localStorage
 const storage = new Map();
-storage.set("fnbops_username", "thuan");
+storage.set("fnbops_username", "nv_01");
 storage.set("fnbops_jwt", "mock_jwt_token");
 globalThis.localStorage = {
   getItem: (k) => storage.get(k) || null,

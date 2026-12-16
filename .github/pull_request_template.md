@@ -14,4 +14,4 @@
 - [ ] Đã chạy toàn bộ test suite (`pytest tests/`) và 100% test cases đều pass.
 - [ ] Không chứa token, secret, mật khẩu hay thông tin định danh cá nhân (PII).
 - [ ] Đã cập nhật tài liệu hoặc comment liên quan (nếu có).
-- [ ] **CLA:** Tôi xác nhận đóng góp này là hợp pháp và đồng ý với Thỏa thuận Đóng góp Mã nguồn (CLA) tại [`CONTRIBUTING.md`](../CONTRIBUTING.md) / I agree to the Contributor License Agreement (CLA) in `CONTRIBUTING.md`.
+- [ ] **Giấy phép đóng góp:** Tôi xác nhận đóng góp này hợp pháp và tuân thủ giấy phép `AGPL-3.0-only` (Inbound = Outbound) tại [`CONTRIBUTING.md`](../CONTRIBUTING.md) / I confirm this contribution is licensed under `AGPL-3.0-only` (Inbound = Outbound) per `CONTRIBUTING.md`.

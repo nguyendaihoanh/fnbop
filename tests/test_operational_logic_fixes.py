@@ -181,7 +181,7 @@ class TestOperationalLogicFixes(unittest.TestCase):
             # Telegram alert phải được gọi
             mock_tg.assert_called_once()
             tg_text = mock_tg.call_args[0][0]
-            self.assertIn("CẢNH BÁO LỆCH KÉT POS365", tg_text)
+            self.assertIn("CẢNH BÁO LỆCH KÉT POS", tg_text)
             self.assertIn("300,000đ", tg_text)
 
             # Lần gọi thứ 2 với cùng thông tin -> chống gửi trùng

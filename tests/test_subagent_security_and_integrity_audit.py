@@ -62,14 +62,14 @@ def test_01_anti_duplicate_so_phu_calculation():
     ở cả 3 nguồn: eval_logs.json, data.json SỔ PHỤ và SQLite staff_ledgers.
     Xác minh: calculate_staff_payslip_breakdown() chỉ tính DUY NHẤT 1 LẦN.
     """
-    staff_name = "Nguyễn Văn Thiên"
+    staff_name = "Nhân Viên 03"
     month = "9"
 
     # Nguồn 1: eval_logs.json
     evaluations = [
         {
             "id": "EVAL_AUDIT_1",
-            "staffName": "Nguyễn Văn Thiên",
+            "staffName": "Nhân Viên 03",
             "month": "9",
             "type": "bonus",
             "amount": 200000,
@@ -78,7 +78,7 @@ def test_01_anti_duplicate_so_phu_calculation():
         },
         {
             "id": "EVAL_AUDIT_2",
-            "staffName": "Nguyễn Văn Thiên",
+            "staffName": "Nhân Viên 03",
             "month": "9",
             "type": "deduction",
             "amount": 50000,
@@ -91,16 +91,16 @@ def test_01_anti_duplicate_so_phu_calculation():
     data_json = {
         "NHÂN VIÊN": [
             ["STT", "Họ và Tên", "Vai trò", "17000"],
-            ["", "Nguyễn Văn Thiên", "Phục vụ", "17000"]
+            ["", "Nhân Viên 03", "Phục vụ", "17000"]
         ],
         "DỮ LIỆU": [
             ["STT", "Ngày", "Tên", "Ca làm", "06:00", "11:30", "330", "", "9"]
         ],
         "SỔ PHỤ": [
             ["STT", "Tên nhân viên", "Tháng", "Loại", "Số tiền", "Ngày", "Lý do"],
-            ["1", "Nguyễn Văn Thiên", "9", "Thưởng", "200,000", "07/09/2026", "Thưởng chuyên cần tuần 1"],
-            ["2", "Nguyễn Văn Thiên", "9", "Phạt", "50,000", "08/09/2026", "Đi trễ ca tối 15 phút"],
-            ["3", "Nguyễn Văn Thiên", "9", "Tạm ứng", "100,000", "10/09/2026", "Ứng tiền mặt mua tạp dề"]
+            ["1", "Nhân Viên 03", "9", "Thưởng", "200,000", "07/09/2026", "Thưởng chuyên cần tuần 1"],
+            ["2", "Nhân Viên 03", "9", "Phạt", "50,000", "08/09/2026", "Đi trễ ca tối 15 phút"],
+            ["3", "Nhân Viên 03", "9", "Tạm ứng", "100,000", "10/09/2026", "Ứng tiền mặt mua tạp dề"]
         ]
     }
 
@@ -108,7 +108,7 @@ def test_01_anti_duplicate_so_phu_calculation():
     staff_ledgers = [
         {
             "id": "LEDGER_AUDIT_1",
-            "staff_name": "Nguyễn Văn Thiên",
+            "staff_name": "Nhân Viên 03",
             "month": "9",
             "type": "bonus",
             "amount": 200000,
@@ -116,7 +116,7 @@ def test_01_anti_duplicate_so_phu_calculation():
         },
         {
             "id": "LEDGER_AUDIT_2",
-            "staff_name": "Nguyễn Văn Thiên",
+            "staff_name": "Nhân Viên 03",
             "month": "9",
             "type": "deduction",
             "amount": 50000,
@@ -124,7 +124,7 @@ def test_01_anti_duplicate_so_phu_calculation():
         },
         {
             "id": "LEDGER_AUDIT_3",
-            "staff_name": "Nguyễn Văn Thiên",
+            "staff_name": "Nhân Viên 03",
             "month": "9",
             "type": "advance",
             "amount": 100000,
@@ -160,12 +160,12 @@ def test_02_distinct_entries_preserved_without_false_dedup():
     Xác minh thuật toán chống đếm trùng KHÔNG gây xóa nhầm các khoản thưởng/phạt
     hợp lệ có cùng số tiền nhưng khác lý do hoặc khác ngày.
     """
-    staff_name = "Nguyễn Văn Thiên"
+    staff_name = "Nhân Viên 03"
     month = "9"
 
     evaluations = [
-        {"id": "EV1", "staffName": "Nguyễn Văn Thiên", "month": "9", "type": "bonus", "amount": 100000, "reason": "Thưởng ca sáng", "status": "APPROVED"},
-        {"id": "EV2", "staffName": "Nguyễn Văn Thiên", "month": "9", "type": "bonus", "amount": 100000, "reason": "Thưởng doanh số tối", "status": "APPROVED"}
+        {"id": "EV1", "staffName": "Nhân Viên 03", "month": "9", "type": "bonus", "amount": 100000, "reason": "Thưởng ca sáng", "status": "APPROVED"},
+        {"id": "EV2", "staffName": "Nhân Viên 03", "month": "9", "type": "bonus", "amount": 100000, "reason": "Thưởng doanh số tối", "status": "APPROVED"}
     ]
 
     breakdown = calculate_staff_payslip_breakdown(
@@ -352,7 +352,7 @@ def test_05_payroll_lock_strictly_enforced_at_api_server_level(client, admin_tok
         "/api/v1/cc/payroll/ledger",
         headers={"Authorization": f"Bearer {admin_token}"},
         json={
-            "staff_name": "Nguyễn Văn Thiên",
+            "staff_name": "Nhân Viên 03",
             "month": "9",
             "type": "bonus",
             "amount": 100000,
@@ -367,7 +367,7 @@ def test_05_payroll_lock_strictly_enforced_at_api_server_level(client, admin_tok
         "/api/v1/cc/admin/staff-evaluation",
         headers={"Authorization": f"Bearer {admin_token}"},
         json={
-            "staff_name": "Nguyễn Văn Thiên",
+            "staff_name": "Nhân Viên 03",
             "date": "2026-09-18",
             "shift": "Ca Tối",
             "type": "Thưởng",
@@ -405,7 +405,7 @@ def test_05_payroll_lock_strictly_enforced_at_api_server_level(client, admin_tok
         "/api/v1/cc/payroll/ledger",
         headers={"Authorization": f"Bearer {admin_token}"},
         json={
-            "staff_name": "Nguyễn Văn Thiên",
+            "staff_name": "Nhân Viên 03",
             "month": "9",
             "type": "bonus",
             "amount": 100000,

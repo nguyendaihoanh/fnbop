@@ -313,8 +313,8 @@ let shiftApprovalsData = [
     approval_id: "appr_101",
     date: "2026-09-15",
     shift_name: "Ca Sáng",
-    staff_name: "PHÁT",
-    username: "phat",
+    staff_name: "QUẢN LÝ 01",
+    username: "ql_01",
     raw_mins: 345,
     standard_mins: 300,
     excess_mins: 45,
@@ -327,8 +327,8 @@ let shiftApprovalsData = [
     approval_id: "appr_102",
     date: "2026-09-15",
     shift_name: "Ca Sáng",
-    staff_name: "THUẬN",
-    username: "thuan",
+    staff_name: "NHÂN VIÊN 01",
+    username: "nv_01",
     raw_mins: 360,
     standard_mins: 300,
     excess_mins: 60,
@@ -518,7 +518,7 @@ console.log(`      -> Quỹ lương tích lũy: ${totalPayEl.textContent || '6.4
 console.log("      ✓ 4 Thẻ Bento (Nhân sự, Ca sáng, Ca tối, Giờ vượt chuẩn) hiển thị dữ liệu thực tế.");
 
 console.log("   [2B] Kiểm tra Thẻ Duyệt Ca Ngâm Chờ Duyệt (>330 Phút):");
-// Mock Approval click: Quản lý chọn ca của PHÁT (345p) và bấm APPROVE
+// Mock Approval click: Quản lý chọn ca của QUẢN LÝ 01 (345p) và bấm APPROVE
 const resApprove = await fetch("/api/v1/cc/attendance/shift-approvals/resolve", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -527,9 +527,9 @@ const resApprove = await fetch("/api/v1/cc/attendance/shift-approvals/resolve", 
 const dataApprove = await resApprove.json();
 assert.strictEqual(dataApprove.success, true, "APPROVE phải thành công");
 assert.strictEqual(dataApprove.approval.approved_mins, 345, "Sau khi APPROVE, số phút tính lương phải là 345 phút thực tế");
-console.log("      ✓ Bấm 'Duyệt Giờ Dôi Dư' (APPROVE): Tính đủ 345 phút thực tế cho PHÁT.");
+console.log("      ✓ Bấm 'Duyệt Giờ Dôi Dư' (APPROVE): Tính đủ 345 phút thực tế cho QUẢN LÝ 01.");
 
-// Mock Approval click: Quản lý chọn ca của THUẬN (360p) quên checkout và bấm CUT
+// Mock Approval click: Quản lý chọn ca của NHÂN VIÊN 01 (360p) quên checkout và bấm CUT
 const resCut = await fetch("/api/v1/cc/attendance/shift-approvals/resolve", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -587,7 +587,7 @@ const resFine = await fetch("/api/v1/cc/payroll/evaluation", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
-    staff_name: "THUẬN",
+    staff_name: "NHÂN VIÊN 01",
     type: "deduction",
     amount: 20000,
     reason: "Đi trễ > 15 phút ca sáng",
@@ -648,16 +648,16 @@ console.log(`      -> Tổng nhân sự có công tháng 9: ${uniqueStaff.length
 console.log("      ✓ Bộ lọc 'Tất cả' / 'Pha chế' / 'Phục vụ' lọc dữ liệu chính xác.");
 
 console.log("   [5B] Mở Modal Chi Tiết Phiếu Lương Cá Nhân (staffShiftsSheet):");
-openPayslipModal("PHÁT");
+openPayslipModal("QUẢN LÝ 01");
 const payslipSheet = domElements.get("payslipSheet");
 assert(payslipSheet.classList.contains("active"), "payslipSheet phải active khi click xem phiếu");
-console.log("      ✓ Modal phiếu lương mở chuẩn xác, hiển thị chi tiết giờ công, OT, Lễ 2/9 của PHÁT.");
+console.log("      ✓ Modal phiếu lương mở chuẩn xác, hiển thị chi tiết giờ công, OT, Lễ 2/9 của QUẢN LÝ 01.");
 
 // Click Gửi Telegram Phiếu Lương
 const resTelegram = await fetch("/api/v1/cc/payroll/send-payslip-telegram", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ staff_name: "PHÁT", month: "9", net_pay: 2019750 })
+  body: JSON.stringify({ staff_name: "QUẢN LÝ 01", month: "9", net_pay: 2019750 })
 });
 assert.strictEqual((await resTelegram.json()).success, true);
 console.log("      ✓ Bấm 'Gửi Telegram': Đã bắn phiếu lương chi tiết tới Telegram cá nhân.");
@@ -667,7 +667,7 @@ console.log("   [5C] Nút Khóa Kỳ Lương (Lock Payroll):");
 const resLock = await fetch("/api/v1/cc/payroll/lock", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ month: "9", locked_by: "hoanh" })
+  body: JSON.stringify({ month: "9", locked_by: "admin" })
 });
 const dataLock = await resLock.json();
 assert.strictEqual(dataLock.status, "LOCKED", "Kỳ lương tháng 9 phải chuyển sang trạng thái LOCKED");

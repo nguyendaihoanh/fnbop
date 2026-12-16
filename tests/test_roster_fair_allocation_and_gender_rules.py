@@ -12,21 +12,21 @@ class TestRosterFairAllocationAndGenderRules(unittest.TestCase):
         self.mock_staff_accounts = {
             "nhuy": {"full_name": "Nhân Viên Barista 01", "gender": "NU", "position": "BARISTA", "role": "STAFF", "status": "ACTIVE"},
             "thuydiem": {"full_name": "Nhân Viên Phục Vụ 01", "gender": "NU", "position": "SERVICE", "role": "STAFF", "status": "ACTIVE"},
-            "thuan": {"full_name": "Nhân Viên Phục Vụ 02", "gender": "NAM", "position": "SERVICE", "role": "STAFF", "status": "ACTIVE"},
+            "nv_01": {"full_name": "Nhân Viên Phục Vụ 02", "gender": "NAM", "position": "SERVICE", "role": "STAFF", "status": "ACTIVE"},
             "vinh": {"full_name": "Nhân Viên Phục Vụ 03", "gender": "NAM", "position": "SERVICE", "role": "STAFF", "status": "ACTIVE"},
             "phuongoanh": {"full_name": "Nhân Viên Phục Vụ 04", "gender": "NU", "position": "SERVICE", "role": "STAFF", "status": "ACTIVE"},
             "bin": {"full_name": "Nhân Viên Phục Vụ 05", "gender": "NAM", "position": "SERVICE", "role": "STAFF", "status": "ACTIVE"},
             "nhanvien02": {"full_name": "Nhân Viên Barista 02", "gender": "NU", "position": "BARISTA", "role": "STAFF", "status": "ACTIVE"},
             "tranminhtri": {"full_name": "Nhân Viên Phục Vụ 06", "gender": "NAM", "position": "SERVICE", "role": "STAFF", "status": "ACTIVE"},
             "nguyen": {"full_name": "Nhân Viên Phục Vụ 07", "gender": "NAM", "position": "SERVICE", "role": "STAFF", "status": "ACTIVE"},
-            "phat": {"full_name": "Quản Lý 01", "gender": "NAM", "position": "MANAGER", "role": "MANAGER", "status": "ACTIVE"}
+            "ql_01": {"full_name": "Quản Lý 01", "gender": "NAM", "position": "MANAGER", "role": "MANAGER", "status": "ACTIVE"}
         }
 
         # 8 nhân sự nộp đơn, 'nguyen' không nộp đơn
         self.w42_regs = {
             "nhuy": {"target_shifts": 3, "preferences": {"5": ["EVENING_18"], "6": ["EVENING_18"]}},
             "thuydiem": {"target_shifts": 5, "preferences": {"0": ["EVENING_18"], "1": ["MORNING", "EVENING_17"], "3": ["EVENING_17"], "5": ["MORNING"], "6": ["EVENING_17"]}},
-            "thuan": {"target_shifts": 5, "preferences": {"0": ["MORNING"], "3": ["MORNING"], "4": ["EVENING_17"], "5": ["MORNING", "EVENING_18"], "6": ["MORNING"]}},
+            "nv_01": {"target_shifts": 5, "preferences": {"0": ["MORNING"], "3": ["MORNING"], "4": ["EVENING_17"], "5": ["MORNING", "EVENING_18"], "6": ["MORNING"]}},
             "vinh": {"target_shifts": 5, "preferences": {"0": ["EVENING_18"], "1": ["EVENING_18"], "2": ["MORNING", "EVENING_18"], "3": ["MORNING", "EVENING_17"], "4": ["MORNING", "EVENING_17"]}},
             "phuongoanh": {"target_shifts": 5, "preferences": {"1": ["MORNING"], "2": ["MORNING"], "3": ["MORNING"], "4": ["MORNING"], "5": ["MORNING"]}},
             "bin": {"target_shifts": 5, "preferences": {"0": ["EVENING_17"], "1": ["MORNING"], "2": ["MORNING", "EVENING_18"], "3": ["MORNING"], "4": ["EVENING_17"], "5": ["EVENING_17"], "6": ["EVENING_17"]}},
@@ -49,13 +49,22 @@ class TestRosterFairAllocationAndGenderRules(unittest.TestCase):
         self.assertNotIn("Nhân Viên Phục Vụ 07", summary)
 
     def test_gender_rule_enforced_morning_and_evening(self):
-        """Mọi ca phục vụ (sáng và tối) đều phải có ít nhất 1 Nam, không bao giờ 2 Nữ"""
-        res = roster.auto_assign_week_schedule(
-            week_key="2026-W42",
-            registrations=self.w42_regs,
-            staff_accounts=self.mock_staff_accounts,
-            save_to_disk=False
-        )
+        """Mọi ca phục vụ (sáng và tối) đều phải có ít nhất 1 Nam khi bật gender_constraints."""
+        from unittest.mock import patch
+        from services.store_config import get_store_config
+        import copy
+
+        enabled_cfg = copy.deepcopy(get_store_config())
+        enabled_cfg.setdefault("roster_rules", {}).setdefault("gender_constraints", {})["enabled"] = True
+
+        with patch("services.roster_engine.get_store_config", return_value=enabled_cfg), \
+             patch("services.store_config.get_store_config", return_value=enabled_cfg):
+            res = roster.auto_assign_week_schedule(
+                week_key="2026-W42",
+                registrations=self.w42_regs,
+                staff_accounts=self.mock_staff_accounts,
+                save_to_disk=False
+            )
         shifts = res.get("shifts", {})
         for day_str, s in shifts.items():
             # Ca sáng

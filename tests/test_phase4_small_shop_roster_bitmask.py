@@ -92,12 +92,21 @@ class TestPhase4SmallShopRosterBitmask(unittest.TestCase):
             "staff_b": {"target_shifts": 5, "preferences": {"0": ["MORNING"], "1": ["MORNING"], "2": ["MORNING"], "3": ["MORNING"], "4": ["MORNING"]}}
         }
 
-        res = roster_engine.auto_assign_week_schedule(
-            week_key="2026-W43",
-            registrations=regs,
-            staff_accounts=accounts,
-            save_to_disk=False
-        )
+        import copy
+        from unittest.mock import patch
+        from services.store_config import get_store_config
+
+        enabled_cfg = copy.deepcopy(get_store_config())
+        enabled_cfg.setdefault("roster_rules", {}).setdefault("gender_constraints", {})["enabled"] = True
+
+        with patch("services.roster_engine.get_store_config", return_value=enabled_cfg), \
+             patch("services.store_config.get_store_config", return_value=enabled_cfg):
+            res = roster_engine.auto_assign_week_schedule(
+                week_key="2026-W43",
+                registrations=regs,
+                staff_accounts=accounts,
+                save_to_disk=False
+            )
 
         self.assertTrue(res["success"])
         solver_meta = res.get("solver_meta", {})
@@ -136,12 +145,21 @@ class TestPhase4SmallShopRosterBitmask(unittest.TestCase):
             "cuc": {"target_shifts": 5, "preferences": {"0": ["MORNING"]}}
         }
 
-        res = roster_engine.auto_assign_week_schedule(
-            week_key="2026-W43",
-            registrations=regs,
-            staff_accounts=accounts,
-            save_to_disk=False
-        )
+        import copy
+        from unittest.mock import patch
+        from services.store_config import get_store_config
+
+        enabled_cfg = copy.deepcopy(get_store_config())
+        enabled_cfg.setdefault("roster_rules", {}).setdefault("gender_constraints", {})["enabled"] = True
+
+        with patch("services.roster_engine.get_store_config", return_value=enabled_cfg), \
+             patch("services.store_config.get_store_config", return_value=enabled_cfg):
+            res = roster_engine.auto_assign_week_schedule(
+                week_key="2026-W43",
+                registrations=regs,
+                staff_accounts=accounts,
+                save_to_disk=False
+            )
 
         shifts = res["shifts"]
         first_day_iso = list(shifts.keys())[0]
@@ -174,12 +192,21 @@ class TestPhase4SmallShopRosterBitmask(unittest.TestCase):
             "hoa": {"target_shifts": 3, "preferences": {"5": ["EVENING_18"]}}
         }
 
-        res = roster_engine.auto_assign_week_schedule(
-            week_key="2026-W43",
-            registrations=regs,
-            staff_accounts=accounts,
-            save_to_disk=False
-        )
+        import copy
+        from unittest.mock import patch
+        from services.store_config import get_store_config
+
+        enabled_cfg = copy.deepcopy(get_store_config())
+        enabled_cfg.setdefault("roster_rules", {}).setdefault("gender_constraints", {})["enabled"] = True
+
+        with patch("services.roster_engine.get_store_config", return_value=enabled_cfg), \
+             patch("services.store_config.get_store_config", return_value=enabled_cfg):
+            res = roster_engine.auto_assign_week_schedule(
+                week_key="2026-W43",
+                registrations=regs,
+                staff_accounts=accounts,
+                save_to_disk=False
+            )
 
         shifts = res["shifts"]
         days = list(shifts.keys())
@@ -209,12 +236,21 @@ class TestPhase4SmallShopRosterBitmask(unittest.TestCase):
             "staff_b": {"target_shifts": 3, "preferences": {"0": ["EVENING_17"], "1": ["MORNING"]}}
         }
 
-        res = roster_engine.auto_assign_week_schedule(
-            week_key="2026-W43",
-            registrations=regs,
-            staff_accounts=accounts,
-            save_to_disk=False
-        )
+        import copy
+        from unittest.mock import patch
+        from services.store_config import get_store_config
+
+        enabled_cfg = copy.deepcopy(get_store_config())
+        enabled_cfg.setdefault("roster_rules", {}).setdefault("gender_constraints", {})["enabled"] = True
+
+        with patch("services.roster_engine.get_store_config", return_value=enabled_cfg), \
+             patch("services.store_config.get_store_config", return_value=enabled_cfg):
+            res = roster_engine.auto_assign_week_schedule(
+                week_key="2026-W43",
+                registrations=regs,
+                staff_accounts=accounts,
+                save_to_disk=False
+            )
 
         shifts = res["shifts"]
         days = list(shifts.keys())

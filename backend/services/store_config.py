@@ -65,10 +65,10 @@ DEFAULT_STORE_CONFIG: Dict[str, Any] = {
     "store_name": "FnBOps Store Lounge",
     "wifi_ssid": "FnBOps_Store_WiFi",
     "timezone": "Asia/Ho_Chi_Minh",
-    "pos_mode": "pos365",  # "pos365" | "manual"
+    "pos_mode": "manual",  # "pos365" | "manual"
     "notifications": {
         "telegram": {
-            "enabled": True,
+            "enabled": False,
             "bot_token": "",
             "chat_id": ""
         },
@@ -159,7 +159,7 @@ DEFAULT_STORE_CONFIG: Dict[str, Any] = {
             "close_time": "18:00"   # Khóa lúc 18:00 Chủ Nhật
         },
         "gender_constraints": {
-            "enabled": True,
+            "enabled": False,
             "service_max_female": 1,
             "service_min_male": 1
         },

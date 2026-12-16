@@ -807,6 +807,46 @@ class TestAttendanceLogic(unittest.TestCase):
         self.assertEqual(admin_res.status_code, 200)
         self.assertEqual(admin_res.json().get("cafe_ip"), "203.0.113.55")
 
+    def test_cancelled_mistake_ignored_by_status_and_recheckin(self):
+        """CANCELLED_MISTAKE logs must not block re-check-in or show IN_PROGRESS/COMPLETED."""
+        att_router.set_current_cafe_ip("203.0.113.10")
+        today_str = datetime.now().strftime("%d/%m/%Y")
+        att_router.save_attendance_logs([
+            {
+                "id": "ATT_CANCELLED_1",
+                "username": "nhanvien02",
+                "display_name": "Nhân Viên 02",
+                "role": "Phục vụ",
+                "date": today_str,
+                "shift_key": "sang",
+                "shift_name": "Ca Sáng",
+                "checkin_time": "06:02",
+                "checkout_time": None,
+                "status": "CANCELLED_MISTAKE",
+                "created_at": datetime.now().isoformat(),
+            }
+        ])
+        staff_tok = create_access_token({"sub": "nhanvien02", "role": "STAFF", "name": "Nhân Viên 02"})
+        status_res = self.client.get(
+            "/api/v1/cc/attendance/status?username=nhanvien02&custom_time_str=06:05",
+            headers={"Authorization": f"Bearer {staff_tok}", "CF-Connecting-IP": "203.0.113.10"},
+        )
+        self.assertEqual(status_res.status_code, 200)
+        self.assertIsNone(status_res.json().get("active_record"))
+
+        in_res = self.client.post(
+            "/api/v1/cc/attendance/checkin",
+            headers={"CF-Connecting-IP": "203.0.113.10"},
+            json={
+                "username": "nhanvien02",
+                "role": "Phục vụ",
+                "shift_override": "sang",
+                "custom_time_str": "06:05",
+            },
+        )
+        self.assertEqual(in_res.status_code, 200)
+        self.assertEqual(in_res.json().get("status"), "success")
+
 
 if __name__ == "__main__":
     unittest.main()

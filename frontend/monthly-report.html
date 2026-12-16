@@ -1142,13 +1142,6 @@
         }
       }
 
-      // Hardcoded fallback for closed Month 8 specific adjustments if not fully in sheets
-      if (m === '8' && totalAdvance === 0 && totalPenalty === 0) {
-        totalBonus = 400000;
-        totalAdvance = 400000;
-        totalPenalty = 450000;
-      }
-
       const totalShifts = monthRows.length;
       const totalHours = totalMins / 60;
       const totalGrossPay = stdCost + otCost;

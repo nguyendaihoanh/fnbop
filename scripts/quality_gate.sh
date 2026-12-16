@@ -17,7 +17,7 @@ export PYTHONPATH="$PROJECT_ROOT:$PROJECT_ROOT/backend:${PYTHONPATH:-}"
 
 USE_DOCKER_PY=false
 CONTAINER_NAME=""
-for cname in "fnbops-api" "fnbops-backend" "cc-vnaigc-backend"; do
+for cname in "fnbops-api" "fnbops-backend"; do
     if docker ps --format '{{.Names}}' 2>/dev/null | grep -q "^${cname}$"; then
         CONTAINER_NAME="$cname"
         USE_DOCKER_PY=true
@@ -283,7 +283,7 @@ if [ -n "$REMOTE_HOST" ] && ssh -q -o BatchMode=yes -o ConnectTimeout=5 "$REMOTE
         echo -e "  [PASS] Repo và Live đồng bộ — không phát hiện drift"
     else
         echo -e "  ${YELLOW}[WARN] Phát hiện $DRIFT_DETECTED file(s) lệch giữa repo và live${NC}"
-        echo -e "  ${YELLOW}        Chạy deploy_remote.sh để đồng bộ${NC}"
+        echo -e "  ${YELLOW}        Chạy deploy_oracle.sh, Docker hoặc git pull để đồng bộ${NC}"
         # Drift is WARNING, not FAILURE — don't block deploy
     fi
 else

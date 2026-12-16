@@ -60,7 +60,7 @@ console.log("\n[TEST 2] Verifying payslipModule generatePayslipHtml markup...");
 
 // Mock localStorage for Node.js test environment
 global.localStorage = {
-  store: { fnbops_role: "STAFF", fnbops_username: "thuan" },
+  store: { fnbops_role: "STAFF", fnbops_username: "nv_01" },
   getItem(k) { return this.store[k] || null; },
   setItem(k, v) { this.store[k] = String(v); },
   removeItem(k) { delete this.store[k]; }
@@ -72,16 +72,16 @@ import { state } from "../frontend/src/store/state.js";
 // Mock minimal state
 state.currentMonth = "9";
 state.records = [
-  { name: "Nguyễn Văn Thuận", month: "9", mins: 360, standardMins: 300, overtimeMins: 60, standardCost: 85000, overtimeCost: 25500, lateMins: 0, isHoliday: false }
+  { name: "Nhân Viên 01", month: "9", mins: 360, standardMins: 300, overtimeMins: 60, standardCost: 85000, overtimeCost: 25500, lateMins: 0, isHoliday: false }
 ];
 state.employeesMap = {
-  "Nguyễn Văn Thuận": { wage: 17000, role: "Phục vụ" }
+  "Nhân Viên 01": { wage: 17000, role: "Phục vụ" }
 };
 state.bonuses = [];
 state.advances = [];
 state.deductions = [];
 
-const payslipHtml = generatePayslipHtml("Nguyễn Văn Thuận");
+const payslipHtml = generatePayslipHtml("Nhân Viên 01");
 
 assert(payslipHtml.includes('class="receipt-card-premium payslip-card"'), "Receipt card must have payslip-card class");
 assert(payslipHtml.includes('class="rc-perforated-top"'), "Must include perforated top line");

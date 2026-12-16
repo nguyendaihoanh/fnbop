@@ -120,5 +120,18 @@ class TestRosterManualUpdate(unittest.TestCase):
         self.assertEqual(assigned_day0.get("barista"), "p2")
         self.assertIn("s1", assigned_day0.get("service", []))
 
+    def test_07_invalid_date_format_returns_422(self):
+        """Non-ISO date formats (e.g. dd/mm/yyyy) must return HTTP 422 instead of 500."""
+        headers = {"Authorization": f"Bearer {self.manager_token}"}
+        res = self.client.post("/api/v1/cc/roster/update-shift", headers=headers, json={
+            "week_id": "current",
+            "date": "16/12/2026",
+            "shift_period": "morning",
+            "slot_type": "barista",
+            "username": "phache"
+        })
+        self.assertEqual(res.status_code, 422)
+
+
 if __name__ == "__main__":
     unittest.main()

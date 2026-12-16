@@ -31,7 +31,7 @@ server {
         return 404;
     }
 
-    # N8N Webhooks - Internal Access Only
+    # Optional External Webhooks - Internal Access Only
     location ^~ /api/v1/n8n/ {
         # Chi cho phep mang noi bo
         allow 127.0.0.1;

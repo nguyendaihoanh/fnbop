@@ -360,26 +360,26 @@ async def proxy_eval_webhook(request: Request):
         if role not in ["ADMIN", "MANAGER"]:
             raise HTTPException(status_code=403, detail="Chỉ Quản lý hoặc Admin mới có quyền kích hoạt webhook đánh giá.")
 
-        webhook_secret = os.getenv("N8N_EVAL_WEBHOOK_SECRET") or os.getenv("EVAL_WEBHOOK_SECRET") or ""
+        webhook_secret = os.getenv("EVAL_WEBHOOK_SECRET") or os.getenv("N8N_EVAL_WEBHOOK_SECRET") or ""
         req_body["auth_token"] = webhook_secret
 
-        n8n_url = os.getenv("N8N_EVAL_WEBHOOK_URL", "").strip()
-        if not n8n_url:
-            return {"success": True, "message": "N8N evaluation webhook disabled (N8N_EVAL_WEBHOOK_URL not configured)"}
-        if not (n8n_url.startswith("http://") or n8n_url.startswith("https://")):
+        eval_webhook_url = (os.getenv("EVAL_WEBHOOK_URL") or os.getenv("N8N_EVAL_WEBHOOK_URL") or "").strip()
+        if not eval_webhook_url:
+            return {"success": True, "message": "External evaluation webhook disabled (EVAL_WEBHOOK_URL not configured)"}
+        if not (eval_webhook_url.startswith("http://") or eval_webhook_url.startswith("https://")):
             raise HTTPException(status_code=400, detail="Invalid webhook URL scheme")
 
         import urllib.request
         try:
             req_data = json.dumps(req_body).encode("utf-8")
             req = urllib.request.Request(
-                n8n_url,
+                eval_webhook_url,
                 data=req_data,
                 headers={"Content-Type": "application/json"},
                 method="POST"
             )
             with urllib.request.urlopen(req, timeout=5) as response:  # nosec B310
-                return {"success": True, "status": response.status, "message": "Đã chuyển tiếp đánh giá sang n8n"}
+                return {"success": True, "status": response.status, "message": "Đã chuyển tiếp đánh giá sang webhook ngoài"}
         except Exception as e:
             return {"success": True, "warning": f"Dispatched: {str(e)}"}
 

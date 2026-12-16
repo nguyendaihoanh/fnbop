@@ -56,6 +56,20 @@ for (const [uname, acc] of Object.entries(accounts)) {
   }
 }
 
+// Generic diacritic-safety checks (distinct accented names must not cross-match; accented -> ASCII unique still matches)
+if (resolveStaffCanonicalKey({ username: 'staff_x', full_name: 'Bình', sheet_names: [] }, ['Bính']) !== '') {
+  console.error('FAIL: Distinct accented names (Bình vs Bính) must not cross-match');
+  failed++;
+}
+if (resolveStaffCanonicalKey({ username: 'nv_dup', full_name: 'An', sheet_names: [] }, ['Ân', 'Ấn']) !== '') {
+  console.error('FAIL: Ambiguous accentless match (An vs [Ân, Ấn]) must return empty');
+  failed++;
+}
+if (resolveStaffCanonicalKey({ username: 'nv01', full_name: 'Nhân Viên 01', sheet_names: [] }, ['NHANVIEN01']) !== 'NHANVIEN01') {
+  console.error('FAIL: Unique accent-insensitive match (Nhân Viên 01 -> NHANVIEN01) must match');
+  failed++;
+}
+
 if (failed > 0) {
   console.error(`\nFAILED: ${failed} assertion errors!`);
   process.exit(1);

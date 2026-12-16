@@ -120,7 +120,7 @@ def test_1_get_store_config_structure():
     # 1. Store basic info
     assert cfg.get("store_id") in ("default", "wfm_central")
     assert cfg.get("store_name") in ("FnBOps Store Lounge", "WFM Store Lounge")
-    assert cfg.get("pos_mode") == "pos365"
+    assert cfg.get("pos_mode") == "manual"
     assert cfg.get("timezone") == "Asia/Ho_Chi_Minh"
 
     # 2. Operating shifts
@@ -148,7 +148,7 @@ def test_1_get_store_config_structure():
     assert "roster_rules" in cfg
     roster_rules = cfg["roster_rules"]
     assert "gender_constraints" in roster_rules
-    assert roster_rules["gender_constraints"].get("enabled") is True
+    assert roster_rules["gender_constraints"].get("enabled") is False
     assert "registration_window" in roster_rules
     assert "shifts_per_week" in roster_rules
 
@@ -420,13 +420,13 @@ def test_5_admin_reset_store_config_to_fnbop_default():
     admin_token = create_access_token({"sub": "admin", "role": "ADMIN"})
     headers = {"Authorization": f"Bearer {admin_token}"}
 
-    # Làm biến đổi cấu hình trước
+    # Khôi phục từ trạng thái bị sửa khác mặc định
     modified_cfg = get_store_config()
     modified_cfg["store_name"] = "Quán Tạm Thời"
-    modified_cfg["pos_mode"] = "manual"
+    modified_cfg["pos_mode"] = "pos365"
     modified_cfg["shifts"]["chieu"] = {"key": "chieu", "name": "Ca Chiều"}
     modified_cfg["shifts"]["sang"]["official_start"] = "08:00"
-    modified_cfg["roster_rules"]["gender_constraints"]["enabled"] = False
+    modified_cfg["roster_rules"]["gender_constraints"]["enabled"] = True
     save_store_config(modified_cfg)
 
     # Đảm bảo cấu hình đang ở trạng thái bị sửa
@@ -444,7 +444,7 @@ def test_5_admin_reset_store_config_to_fnbop_default():
     # Đọc lại từ cấu hình đã lưu
     reset_cfg = get_store_config()
     assert reset_cfg["store_name"] in ("FnBOps Store Lounge", "WFM Store Lounge")
-    assert reset_cfg["pos_mode"] == "pos365"
+    assert reset_cfg["pos_mode"] == "manual"
     assert reset_cfg["timezone"] == "Asia/Ho_Chi_Minh"
 
     # Ca chiều không còn tồn tại
@@ -457,8 +457,8 @@ def test_5_admin_reset_store_config_to_fnbop_default():
     assert reset_cfg["shifts"]["sang"]["official_end"] == "11:30"
     assert reset_cfg["shifts"]["sang"]["standard_mins"] == 330
 
-    # Ràng buộc giới tính trở về True
-    assert reset_cfg["roster_rules"]["gender_constraints"]["enabled"] is True
+    # Ràng buộc giới tính trở về False
+    assert reset_cfg["roster_rules"]["gender_constraints"]["enabled"] is False
 
 
 # =========================================================================

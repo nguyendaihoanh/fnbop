@@ -233,11 +233,35 @@ export function getCanonicalStaffName(rawName, customDir) {
   return nfc;
 }
 
+const hasVietnameseAccents = (s) => removeAccents(s) !== String(s || '').toLowerCase();
+
+function findUniqueAccentInsensitiveMatch(target, empKeys) {
+  if (!target || !empKeys || empKeys.length === 0) return '';
+  const normT = removeAccents(target).toUpperCase().trim();
+  const stripT = normT.replace(/\s+/g, '');
+  const matches = empKeys.filter((k) => {
+    const normK = removeAccents(k).toUpperCase().trim();
+    const stripK = normK.replace(/\s+/g, '');
+    return normK === normT || stripK === stripT;
+  });
+  if (matches.length !== 1) return '';
+  const match = matches[0];
+  if (
+    hasVietnameseAccents(target) &&
+    hasVietnameseAccents(match) &&
+    String(target).normalize('NFC').toUpperCase().replace(/\s+/g, '') !==
+      String(match).normalize('NFC').toUpperCase().replace(/\s+/g, '')
+  ) {
+    return '';
+  }
+  return match;
+}
+
 export function resolveStaffCanonicalKey(meta, empKeys) {
   if (!meta || !empKeys || empKeys.length === 0) return '';
-  
-  const myUname = (meta.username || localStorage.getItem('vnaigc_username') || '').toLowerCase().trim();
-  const myName = (meta.full_name || localStorage.getItem('vnaigc_name') || '').trim();
+
+  const myUname = (meta.username || (typeof localStorage !== 'undefined' ? localStorage.getItem('vnaigc_username') : '') || '').toLowerCase().trim();
+  const myName = (meta.full_name || (typeof localStorage !== 'undefined' ? localStorage.getItem('vnaigc_name') : '') || '').trim();
   const mySheetNames = Array.isArray(meta.sheet_names) ? meta.sheet_names : [];
 
   // Ưu tiên 1: So khớp chính xác tuyệt đối CÓ DẤU theo sheet_names
@@ -261,36 +285,15 @@ export function resolveStaffCanonicalKey(meta, empKeys) {
     }
   }
 
-  // Ưu tiên 3: So khớp không dấu và bỏ khoảng trắng (để "Nhân Viên 01" luôn khớp "NHANVIEN01")
+  // Ưu tiên 3: So khớp không dấu duy nhất và an toàn (không gán nhầm hai tên có dấu khác nhau)
   for (const sn of mySheetNames) {
-    if (!sn) continue;
-    // Tuyệt đối không dùng không dấu cho THIỆN / THIÊN để tránh gán nhầm
-    const upperSN = sn.toUpperCase();
-    if (upperSN === 'THIỆN' || upperSN === 'THIÊN') continue;
-    const normSN = removeAccents(sn).toUpperCase();
-    const stripSN = normSN.replace(/\s+/g, '');
-    for (const k of empKeys) {
-      const normK = removeAccents(k).toUpperCase();
-      const stripK = normK.replace(/\s+/g, '');
-      if (normK === normSN || stripK === stripSN) {
-        return k;
-      }
-    }
+    const matched = findUniqueAccentInsensitiveMatch(sn, empKeys);
+    if (matched) return matched;
   }
 
   if (myName) {
-    const upperMyName = myName.toUpperCase();
-    if (upperMyName !== 'THIỆN' && upperMyName !== 'THIÊN') {
-      const normMyName = removeAccents(myName).toUpperCase();
-      const stripMyName = normMyName.replace(/\s+/g, '');
-      for (const k of empKeys) {
-        const normK = removeAccents(k).toUpperCase();
-        const stripK = normK.replace(/\s+/g, '');
-        if (normK === normMyName || stripK === stripMyName) {
-          return k;
-        }
-      }
-    }
+    const matched = findUniqueAccentInsensitiveMatch(myName, empKeys);
+    if (matched) return matched;
   }
 
   // Ưu tiên 4: So khớp chính xác theo username (bỏ khoảng trắng, chữ thường)

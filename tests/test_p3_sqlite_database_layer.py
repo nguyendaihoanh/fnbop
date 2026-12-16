@@ -189,7 +189,7 @@ def test_staff_ledgers_crud(temp_db):
     # 1. Insert Bonus, Advance, Deduction
     b = insert_staff_ledger({
         "id": "LEDGER_001",
-        "staff_name": "Nguyễn Văn Thiên",
+        "staff_name": "Nhân Viên An",
         "month": "9",
         "type": "bonus",
         "amount": 100000,
@@ -201,7 +201,7 @@ def test_staff_ledgers_crud(temp_db):
 
     a = insert_staff_ledger({
         "id": "LEDGER_002",
-        "staff_name": "Nguyễn Văn Thiên",
+        "staff_name": "Nhân Viên An",
         "month": "9",
         "type": "advance",
         "amount": 200000,
@@ -213,7 +213,7 @@ def test_staff_ledgers_crud(temp_db):
 
     d = insert_staff_ledger({
         "id": "LEDGER_003",
-        "staff_name": "Nguyễn Văn Thiện",
+        "staff_name": "Nhân Viên Ân",
         "month": "9",
         "type": "deduction",
         "amount": 50000,
@@ -228,7 +228,7 @@ def test_staff_ledgers_crud(temp_db):
     assert len(all_m9) == 3
 
     # 3. Filter by staff_name
-    thien_ledgers = list_staff_ledgers(month="9", staff_name="Nguyễn Văn Thiên", db_path=temp_db)
+    thien_ledgers = list_staff_ledgers(month="9", staff_name="Nhân Viên An", db_path=temp_db)
     assert len(thien_ledgers) == 2
     types = [x["type"] for x in thien_ledgers]
     assert "bonus" in types
@@ -244,7 +244,7 @@ def test_staff_ledgers_crud(temp_db):
     assert deleted is True
 
     # Verify deletion
-    thien_after = list_staff_ledgers(month="9", staff_name="Nguyễn Văn Thiên", db_path=temp_db)
+    thien_after = list_staff_ledgers(month="9", staff_name="Nhân Viên An", db_path=temp_db)
     assert len(thien_after) == 1
     assert thien_after[0]["id"] == "LEDGER_001"
 

@@ -132,7 +132,7 @@ def create_daily_closing(payload: DailyClosingPayload, request: Request = None) 
     Tiếp nhận dữ liệu chốt ca 1 bước từ nhân viên hoặc đầy đủ từ Admin.
     Yêu cầu đã đăng nhập (bất kỳ role nào: STAFF, MANAGER, ADMIN).
     - Nếu bill_pos > 0: Đối soát ngay lập tức.
-    - Nếu bill_pos == 0: Lưu trạng thái CHỜ_ĐỐI_SOÁT (để Admin điền hoặc hệ thống tự kéo POS365 lúc 23h).
+    - Nếu bill_pos == 0: Lưu trạng thái CHỜ_ĐỐI_SOÁT (để Admin điền hoặc đối soát từ POS cuối ngày).
     """
     user = require_pos_auth(request)
     u_role = str(user.get("role") or "").upper()
@@ -224,9 +224,9 @@ def create_daily_closing(payload: DailyClosingPayload, request: Request = None) 
 
         # 5. Formulate response message & send Telegram alert if discrepancy is warning
         if diff_status == "CHỜ_ĐỐI_SOÁT":
-            msg = f"Đã ghi nhận bàn giao két ngày {payload.report_date} thành công. Trạng thái: CHỜ ĐỐI SOÁT (chờ POS365 tự kéo hoặc Admin duyệt)."
+            msg = f"Đã ghi nhận bàn giao két ngày {payload.report_date} thành công. Trạng thái: CHỜ ĐỐI SOÁT (chờ đồng bộ POS hoặc Admin duyệt)."
         elif diff == 0:
-            msg = "Chốt két thành công. Số liệu hoàn toàn KHỚP với POS365."
+            msg = "Chốt két thành công. Số liệu hoàn toàn KHỚP với POS."
         elif is_warning:
             msg = f"Cảnh báo lệch két nghiêm trọng: {diff_status} {abs(diff):,.0f}đ (Sai lệch tiền két thực tế)!"
             try:
@@ -234,7 +234,7 @@ def create_daily_closing(payload: DailyClosingPayload, request: Request = None) 
                 from services.store_config import get_store_config
                 s_name = (get_store_config().get("store_name") or "FnBOps").strip()
                 tg_msg = (
-                    f"🚨 <b>[{s_name}] CẢNH BÁO LỆCH KÉT POS365</b>\n"
+                    f"🚨 <b>[{s_name}] CẢNH BÁO LỆCH KÉT POS</b>\n"
                     f"📅 Ngày: <b>{payload.report_date}</b> lúc {closing_time} (Ca: {record_data['shift_key']})\n"
                     f"👤 Người chốt: <b>{payload.sender_name}</b>\n"
                     f"💵 Tiền mặt két: <b>{cash:,.0f}đ</b>\n"

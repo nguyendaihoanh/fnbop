@@ -50,7 +50,7 @@ class TestPushNotifications(unittest.TestCase):
         except ImportError:
             from backend.routers.fnb_ops import create_access_token
 
-        cls.mgr_token = create_access_token({"sub": "phat", "role": "MANAGER", "name": "Nguyễn Văn Phát"})
+        cls.mgr_token = create_access_token({"sub": "ql_01", "role": "MANAGER", "name": "Quản Lý 01"})
         cls.mgr_headers = {"Authorization": f"Bearer {cls.mgr_token}"}
 
         cls.staff_token = create_access_token({"sub": "nhuy", "role": "STAFF", "name": "Nhân Viên 01"})
@@ -182,13 +182,13 @@ class TestPushNotifications(unittest.TestCase):
                         today_iso: {
                             "morning": {
                                 "time": "06:00 - 11:30",
-                                "manager": "phat",
-                                "barista": "thuan",
+                                "manager": "ql_01",
+                                "barista": "nv_01",
                                 "service": ["nhanvien"]
                             },
                             "evening": {
                                 "time": "17:00 - 23:00",
-                                "manager": "phat",
+                                "manager": "ql_01",
                                 "barista": "nhuy",
                                 "service_17": "bin",
                                 "service_18": "thuydiem"
@@ -212,8 +212,8 @@ class TestPushNotifications(unittest.TestCase):
             },
             {
                 "id": "ATT_MOCK_2",
-                "username": "thuan",
-                "display_name": "Nguyễn Văn Thuận",
+                "username": "nv_01",
+                "display_name": "Nhân Viên 01",
                 "date": today_vn,
                 "shift_key": "sang",
                 "shift_name": "Ca Sáng",
@@ -234,7 +234,7 @@ class TestPushNotifications(unittest.TestCase):
             self.assertNotIn("thuydiem", missing_unames, "Staff already checked in for evening shift, must not be flagged")
 
             # Quan ly khong bao gio bi nhac nhu nhan vien
-            self.assertNotIn("phat", missing_unames, "Manager must be excluded from staff check-in reminders")
+            self.assertNotIn("ql_01", missing_unames, "Manager must be excluded from staff check-in reminders")
 
             # Ca hai nhan vien co ca toi hom nay nhung chua dap the -> BAT BUOC phai duoc nhac neu ca toi da bat dau
             if now.hour >= 17:
@@ -248,6 +248,33 @@ class TestPushNotifications(unittest.TestCase):
                 bin_item = next(m for m in missing if m["username"] == "bin")
                 self.assertEqual(bin_item.get("shift"), "Ca Tối")
                 self.assertIn("Phục vụ", bin_item.get("slot", ""))
+
+    def test_08_send_web_push_does_not_mutate_global_vapid_claims(self):
+        """Per-request copy of VAPID_CLAIMS prevents iOS 403 BadJwtToken aud/exp leakage."""
+        from unittest.mock import patch, MagicMock
+        from services import webpush_service
+
+        def fake_webpush(**kwargs):
+            kwargs["vapid_claims"]["aud"] = "https://fcm.googleapis.com"
+            kwargs["vapid_claims"]["exp"] = 9999999999
+            resp = MagicMock()
+            resp.status_code = 201
+            return resp
+
+        webpush_service.VAPID_CLAIMS.pop("aud", None)
+        webpush_service.VAPID_CLAIMS.pop("exp", None)
+
+        with patch.object(webpush_service, "HAS_PYWEBPUSH", True), \
+             patch.object(webpush_service, "_get_vapid_instance", return_value="mock-vapid"), \
+             patch.object(webpush_service, "webpush", side_effect=fake_webpush):
+            res = webpush_service.send_web_push(
+                {"endpoint": "https://fcm.googleapis.com/fcm/send/abc"},
+                {"title": "Test", "body": "Body"},
+            )
+
+        self.assertTrue(res["success"])
+        self.assertNotIn("aud", webpush_service.VAPID_CLAIMS)
+        self.assertNotIn("exp", webpush_service.VAPID_CLAIMS)
 
 
 if __name__ == "__main__":
