@@ -5,6 +5,20 @@ All notable changes to **FnBOps** (`fnbop`) will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-17
+
+### Added
+- **Liquid26 Dual-Skin Mobile PWA (`Warm Mist Light` Default + `Obsidian Dark`):**
+  - Introduced scoped `liquid26` UI layer (`frontend/liquid26.css`, `frontend/src/modules/liquid26Widgets.js`) defaulting to **Warm Mist Light** (`data-theme="light"`) with 1-tap `Sáng | Tối` segmented switch to **Obsidian Dark** and full instant fallback to the Classic skin via `?skin=classic` or Settings.
+  - Bundled **Be Vietnam Pro** static WOFF2 font subsets (`frontend/fonts/bvp-*.woff2`, `89.5 KB`, `SIL OFL-1.1`) for 100% Zero-CDN offline Vietnamese typography, precached in `frontend/sw.js` (`fnbops-pwa-v12.0-liquid26`), and attributed in `THIRD_PARTY_NOTICES.md`.
+  - Added bilingual (`VI`/`EN`) `l26.*` translation keys in `frontend/src/i18n/locales/{vi,en}/common.js`, a floating conditional shift timer pill (`#l26TopPill`), semi-circle check-in arc dial, slide-to-checkout gesture bar, burnt-terracotta wallet payslip card, 7-day interactive roster strip, and OSS multi-channel notification & Excel/POS Operations hub.
+  - Added `tests/test_liquid26_dual_skin.js` and re-captured all 6 official `docs/images/*.webp` screenshots showing the new Warm Mist Light UI alongside Desktop Executive.
+- **Safe Backup Retention Pruner (`scripts/prune_backups_safe.py`):** Added dry-run-by-default backup cleanup protecting `data/fnbop.db`, `-wal`/`-shm` journals, JSON seeds, and `.env` secrets.
+
+### Fixed
+- **Per-Month `wage_history` Isolation:** Updating a staff member's hourly rate with `effective_month` (e.g. `2026-11`) now backfills prior months into `staff_accounts.wage_history_json`, `previous_hourly_rate`, and `rate_effective_from` in SQLite (`backend/services/db/schema.py`, `staff_repo.py`, `routers/staff.py`, `payroll_calc.py`, and frontend `state.js` / `payslipModule.js`) so raising pay mid-year never retroactively alters historical payslips.
+- **Unclamped Overtime Detection:** Restored `effective_duration_mins`, `scheduled_start`, `status`, and `is_hanging_pending` hydration in `backend/routers/fnb_ops.py` and `compute_unclamped_worked_mins()` in `payroll_calc.py` so shifts clamped at DB write time exceeding standard shift + `30m` buffer still surface in the `PENDING` OT approval queue while capping pay until approved.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

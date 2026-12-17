@@ -548,6 +548,9 @@ export function applyRolePermissions(role, meta = {}) {
   if (typeof window !== "undefined" && typeof window.updateNavPill === "function") {
     setTimeout(window.updateNavPill, 40);
   }
+  if (typeof window !== "undefined" && typeof window.refreshLiquid26Widgets === "function") {
+    window.refreshLiquid26Widgets(null, true);
+  }
 }
 
 export function setupAuth(onLoginSuccess = null) {

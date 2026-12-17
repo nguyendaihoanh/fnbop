@@ -284,6 +284,9 @@ export function renderTabPayslip() {
     item.addEventListener('click', () => openPayslipModal(s.name));
     container.appendChild(item);
   });
+  if (typeof window !== 'undefined' && typeof window.refreshLiquid26Widgets === 'function') {
+    window.refreshLiquid26Widgets('payslip');
+  }
 }
 
 const _inFlightStaffSummaryKeys = new Set();
@@ -314,6 +317,9 @@ export async function fetchServerPayrollSummary(month, staffName) {
       if (b && b.staff_name) {
         state.serverPayrollSummaryCache[`${m}_${b.staff_name}`] = b;
         state.serverPayrollSummaryCache[`${m}_${getCanonicalStaffName(b.staff_name)}`] = b;
+      }
+      if (typeof window !== 'undefined' && typeof window.refreshLiquid26Widgets === 'function') {
+        window.refreshLiquid26Widgets('payslip', true);
       }
       return b;
     }
@@ -1380,8 +1386,14 @@ export function renderStaffPortal() {
         if (receiptEl) {
           receiptEl.outerHTML = freshReceipt;
         }
+        if (typeof window !== 'undefined' && typeof window.refreshLiquid26Widgets === 'function') {
+          window.refreshLiquid26Widgets('payslip', true);
+        }
       }
     }).catch(() => {});
+  }
+  if (typeof window !== 'undefined' && typeof window.refreshLiquid26Widgets === 'function') {
+    window.refreshLiquid26Widgets('payslip');
   }
 }
 

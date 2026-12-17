@@ -48,6 +48,9 @@ export async function openStoreConfigModal() {
       return showToast(t('store.err_load_config', {}, "Không thể tải cấu hình quán"), "error");
     }
     currentStoreConfig = JSON.parse(JSON.stringify(data.config));
+    if (typeof window !== "undefined") {
+      window.currentStoreConfig = currentStoreConfig;
+    }
     renderStoreConfigForm(currentStoreConfig);
     applyStoreWifiIpUi(data);
 
@@ -548,11 +551,17 @@ export async function handleSaveStoreConfig() {
     if (res.ok) {
       const data = await res.json();
       currentStoreConfig = data.config;
+      if (typeof window !== "undefined") {
+        window.currentStoreConfig = currentStoreConfig;
+      }
       showToast(t('store.msg_config_saved_success', {}, "Đã lưu cấu hình quán & ca làm việc thành công!"), "success");
       closeStoreConfigModal();
 
       // Refresh app view header & branding cleanly
       applyStoreBrandUI(currentStoreConfig);
+      if (typeof window !== "undefined" && typeof window.refreshLiquid26Widgets === "function") {
+        window.refreshLiquid26Widgets(null, true);
+      }
     } else {
       const err = await res.json();
       showToast(err.detail || t('store.err_save_config', {}, "Không thể lưu cấu hình"), "error");
@@ -1145,6 +1154,9 @@ export async function loadAndApplyStoreBrand() {
         window.currentStoreConfig = data.config;
       }
       applyStoreBrandUI(data.config);
+      if (typeof window !== "undefined" && typeof window.refreshLiquid26Widgets === "function") {
+        window.refreshLiquid26Widgets(null, true);
+      }
     }
   } catch (e) {
     // Non-blocking fallback

@@ -476,6 +476,9 @@ export async function loadAttendanceTab() {
   if (curUser) {
     setupPushNotifications(curUser);
   }
+  if (typeof window !== 'undefined' && typeof window.refreshLiquid26Widgets === 'function') {
+    window.refreshLiquid26Widgets('attendance', true);
+  }
 }
 
 state.checkoutSliderBound = false;

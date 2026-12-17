@@ -93,6 +93,6 @@ docker compose up -d --build
 
 - **Backend (`:8100`):** Python `3.11+`, FastAPI (`backend/main.py`), Uvicorn, Pydantic v2, `PBKDF2-HMAC-SHA256` PIN hashing, `HS256` JWT + `token_version` instant revocation.
 - **Database:** SQLite 3 WAL at `data/fnbop.db` (`busy_timeout = 30000ms`, `synchronous = NORMAL`). Append-only ledger `so_cai_luong`.
-- **Frontend:** Vanilla ES Modules bundled with esbuild (`node frontend/build.js`), self-hosted `frontend/vendor/` (Solar Icons `CC BY 4.0`, Chart.js `MIT`), Zero external CDN calls.
+- **Frontend:** Vanilla ES Modules bundled with esbuild (`node frontend/build.js`), `liquid26` Dual-Skin (`Warm Mist Light` default + `Obsidian Dark` + `?skin=classic` fallback), self-hosted **Be Vietnam Pro** (`89.5 KB` WOFF2, `SIL OFL-1.1`) + `frontend/vendor/` (Solar Icons `CC BY 4.0`, Chart.js `MIT`), Zero external CDN calls.
 - **License & Privacy:** Pure **`AGPL-3.0-only`** ([`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`TRADEMARKS.md`](TRADEMARKS.md), [`PRIVACY.md`](PRIVACY.md), [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)). No commercial edition or paid license exists.
 - **Essential Files:** `AGENTS.md`, `CLAUDE.md`, `docs/DEPLOYMENT.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `scripts/audit_schema_contracts.py`.

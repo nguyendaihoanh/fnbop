@@ -19,6 +19,16 @@ function updateThemeSheetUI(theme) {
   if (lbl) {
     lbl.textContent = theme === "dark" ? "Tối" : "Sáng";
   }
+  const btnLight = document.getElementById("btnThemeOptLight");
+  const btnDark = document.getElementById("btnThemeOptDark");
+  if (btnLight) {
+    btnLight.classList.toggle("active", theme !== "dark");
+    btnLight.setAttribute("aria-pressed", theme !== "dark" ? "true" : "false");
+  }
+  if (btnDark) {
+    btnDark.classList.toggle("active", theme === "dark");
+    btnDark.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+  }
   const iconSpan = document.getElementById("themeSheetIcon");
   if (iconSpan) {
     iconSpan.innerHTML = theme === "dark"
@@ -27,19 +37,133 @@ function updateThemeSheetUI(theme) {
   }
 }
 
+export function syncThemeColorMeta() {
+  if (typeof document === "undefined") return;
+  const skin = document.documentElement.getAttribute("data-skin") || "classic";
+  const theme = document.documentElement.getAttribute("data-theme") || "light";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  if (skin === "liquid26") {
+    meta.setAttribute("content", theme === "dark" ? "#090B0A" : "#F6F1EB");
+  } else {
+    meta.setAttribute("content", theme === "dark" ? "#12100e" : "#f4f5f7");
+  }
+}
+
+function updateSkinSheetUI(skin) {
+  const lbl = document.getElementById("skinCurrentLabel");
+  if (lbl) {
+    lbl.textContent = skin === "liquid26" ? "Liquid 2026" : "Cổ điển";
+  }
+}
+
+export function applySkin(skinName, persist = true) {
+  if (typeof document === "undefined") return "classic";
+  const skin = skinName === "liquid26" ? "liquid26" : "classic";
+  document.documentElement.setAttribute("data-skin", skin);
+  if (persist && typeof localStorage !== "undefined") {
+    localStorage.setItem("fnbops_ui_skin", skin);
+  }
+  if (skin === "liquid26") {
+    import("./liquid26Widgets.js")
+      .then((m) => {
+        if (typeof m.initLiquid26Widgets === "function") m.initLiquid26Widgets();
+        if (typeof m.refreshLiquid26Widgets === "function") m.refreshLiquid26Widgets(null, true);
+      })
+      .catch((err) => console.warn("Failed loading liquid26Widgets:", err));
+  } else {
+    const nav = document.getElementById("bottomNav");
+    if (nav) {
+      nav.style.removeProperty("--l26-tab-count");
+      nav.style.removeProperty("--l26-active-idx");
+    }
+    document.querySelectorAll(".tab-view.l26-show-legacy").forEach((el) => {
+      el.classList.remove("l26-show-legacy");
+    });
+    const brandTitle = document.getElementById("brandTitle");
+    if (brandTitle && brandTitle.dataset && brandTitle.dataset.rawTitle) {
+      brandTitle.textContent = brandTitle.dataset.rawTitle;
+    }
+  }
+  updateSkinSheetUI(skin);
+  syncThemeColorMeta();
+  setTimeout(() => {
+    updateNavPill();
+    updateCradlePath();
+    updateScrollBottomPadding();
+  }, 30);
+  return skin;
+}
+
+export function initSkin() {
+  if (typeof document === "undefined") return "liquid26";
+  const MIGRATION_KEY = "fnbops_ui_skin_v26_migrated";
+  let targetSkin = "liquid26";
+  if (typeof localStorage !== "undefined") {
+    const savedSkin = localStorage.getItem("fnbops_ui_skin");
+    const migrated = localStorage.getItem(MIGRATION_KEY) === "1";
+    if (savedSkin && (migrated || savedSkin === "liquid26")) {
+      targetSkin = savedSkin;
+    }
+    if (!migrated) {
+      localStorage.setItem(MIGRATION_KEY, "1");
+    }
+  }
+  try {
+    const params = new URLSearchParams(window.location.search || "");
+    const paramSkin = (params.get("skin") || "").trim().toLowerCase();
+    if (paramSkin === "liquid26" || paramSkin === "classic") {
+      targetSkin = paramSkin;
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem(MIGRATION_KEY, "1");
+      }
+    }
+  } catch (_) {}
+
+  applySkin(targetSkin, true);
+
+  const btnSkinSheet = document.getElementById("btnSkinSheet");
+  if (btnSkinSheet && !btnSkinSheet.dataset.bound) {
+    btnSkinSheet.dataset.bound = "true";
+    btnSkinSheet.addEventListener("click", () => {
+      const curr = document.documentElement.getAttribute("data-skin") || "classic";
+      const next = curr === "liquid26" ? "classic" : "liquid26";
+      applySkin(next, true);
+      const moreSheet = document.getElementById("topbarMoreSheet");
+      if (moreSheet) moreSheet.classList.remove("active");
+      updateSheetScrollLock();
+    });
+  }
+  if (typeof window !== "undefined") {
+    window.applySkin = applySkin;
+    window.initSkin = initSkin;
+  }
+  return targetSkin;
+}
+
 export function initTheme() {
   if (typeof document === "undefined") return;
-  const saved = localStorage.getItem("wfm_theme") || localStorage.getItem("fnbops_theme") || "light";
-  document.documentElement.setAttribute("data-theme", saved);
-  updateThemeSheetUI(saved);
+  const saved = document.documentElement.getAttribute("data-theme") || localStorage.getItem("wfm_theme") || localStorage.getItem("fnbops_theme") || "light";
+  const resolved = saved === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", resolved);
+  updateThemeSheetUI(resolved);
+  syncThemeColorMeta();
+
+  const setTheme = (next) => {
+    const theme = next === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("wfm_theme", theme);
+    localStorage.setItem("fnbops_theme", theme);
+    updateThemeSheetUI(theme);
+    syncThemeColorMeta();
+    if (typeof window !== "undefined" && typeof window.refreshLiquid26Widgets === "function") {
+      window.refreshLiquid26Widgets();
+    }
+  };
 
   const toggleTheme = () => {
     const curr = document.documentElement.getAttribute("data-theme") || "light";
-    const next = curr === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("wfm_theme", next);
-    localStorage.setItem("fnbops_theme", next);
-    updateThemeSheetUI(next);
+    setTheme(curr === "dark" ? "light" : "dark");
   };
 
   const btn = document.getElementById("btnTheme");
@@ -48,7 +172,24 @@ export function initTheme() {
   }
   const btnSheet = document.getElementById("btnThemeSheet");
   if (btnSheet) {
-    btnSheet.addEventListener("click", toggleTheme);
+    btnSheet.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest(".l26-mini-seg-btn")) return;
+      toggleTheme();
+    });
+  }
+  const btnOptLight = document.getElementById("btnThemeOptLight");
+  if (btnOptLight) {
+    btnOptLight.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setTheme("light");
+    });
+  }
+  const btnOptDark = document.getElementById("btnThemeOptDark");
+  if (btnOptDark) {
+    btnOptDark.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setTheme("dark");
+    });
   }
 }
 
@@ -125,6 +266,25 @@ export function updateNavPill() {
     pill.style.opacity = "0";
     return;
   }
+  const isLiquid26 = document.documentElement.getAttribute("data-skin") === "liquid26";
+  if (isLiquid26) {
+    const allBtns = Array.from(nav.querySelectorAll(".nav-tab-btn"));
+    const visibleBtns = allBtns.filter((b) => {
+      if (b.style && b.style.display === "none") return false;
+      if (typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+        return window.getComputedStyle(b).display !== "none";
+      }
+      return true;
+    });
+    const activeIdx = Math.max(0, visibleBtns.indexOf(activeBtn));
+    nav.style.setProperty("--l26-tab-count", String(Math.max(1, visibleBtns.length)));
+    nav.style.setProperty("--l26-active-idx", String(activeIdx));
+    pill.style.width = "";
+    pill.style.transform = "";
+    pill.style.opacity = "1";
+    return;
+  }
+
   // Nút Hero Action Capsule Bar độc lập (Staff View) -> Ẩn sliding pill để giữ trọn vẹn hào quang glow
   if (activeBtn.classList.contains("nav-hero-action")) {
     pill.style.opacity = "0";
@@ -150,6 +310,10 @@ export function updateCradlePath() {
   const nav = document.getElementById("bottomNav");
   const path = document.getElementById("navCradlePath");
   if (!nav || !path) return;
+  if (document.documentElement.getAttribute("data-skin") === "liquid26") {
+    path.setAttribute("d", "");
+    return;
+  }
   if (!nav.classList.contains("nav-cradle-mode")) return;
   const W = nav.offsetWidth || 361;
   const H = nav.offsetHeight || 66;
@@ -356,6 +520,9 @@ export function switchTab(tabKey) {
     } else {
       renderTabPayslip();
     }
+  }
+  if (typeof window !== "undefined" && typeof window.refreshLiquid26Widgets === "function") {
+    window.refreshLiquid26Widgets(tabKey);
   }
 }
 

@@ -1,11 +1,12 @@
 // Network-first Service Worker with Offline Cache & Web Push for FnBOps PWA
-const CACHE_NAME = 'fnbops-pwa-v10.1';
+const CACHE_NAME = 'fnbops-pwa-v12.0-liquid26';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/desktop.html',
   '/monthly-report.html',
   '/mobile.css',
+  '/liquid26.css?v=20261217_l26_v8b',
   '/style.css',
   '/mobile.js',
   '/app.js',
@@ -13,6 +14,16 @@ const CORE_ASSETS = [
   '/dist/app.min.js',
   '/atomic-tokens.css',
   '/manifest.json',
+  '/fonts/bvp-400-vietnamese.woff2?v=20261217_v8',
+  '/fonts/bvp-400-latin.woff2?v=20261217_v8',
+  '/fonts/bvp-500-vietnamese.woff2?v=20261217_v8',
+  '/fonts/bvp-500-latin.woff2?v=20261217_v8',
+  '/fonts/bvp-600-vietnamese.woff2?v=20261217_v8',
+  '/fonts/bvp-600-latin.woff2?v=20261217_v8',
+  '/fonts/bvp-700-vietnamese.woff2?v=20261217_v8',
+  '/fonts/bvp-700-latin.woff2?v=20261217_v8',
+  '/fonts/bvp-800-vietnamese.woff2?v=20261217_v8',
+  '/fonts/bvp-800-latin.woff2?v=20261217_v8',
   '/vendor/iconify-icon.min.js',
   '/vendor/solar-icons-bundle.js',
   '/vendor/chart.umd.min.js'

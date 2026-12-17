@@ -15,6 +15,12 @@
 - **License:** [SIL Open Font License, Version 1.1 (`SIL OFL-1.1`)](backend/assets/fonts/OFL.txt)
 - **Usage:** Bundled static TrueType font files (`Inter-Regular.ttf`, `Inter-Bold.ttf`, `Inter-Italic.ttf`) used on-premise by `backend/services/payslip_card_generator.py` and `backend/services/pdf_generator.py` for offline Vietnamese payslip cards and PDFs without proprietary font dependencies.
 
+### Be Vietnam Pro Typeface (`frontend/fonts/bvp-*.woff2`)
+- **Author / Creator:** Gabriel Lam, Tony Le, and The Be Vietnam Pro Project Authors (`https://github.com/bettergui/BeVietnamPro`)
+- **Copyright:** `Copyright 2019-2021 The Be Vietnam Pro Project Authors`
+- **License:** [SIL Open Font License, Version 1.1 (`SIL OFL-1.1`)](https://scripts.sil.org/OFL)
+- **Usage:** Self-hosted Vietnamese + Latin WOFF2 static font subsets (`400`, `500`, `600`, `700`, `800`, 89.5 KB total) loaded locally by `frontend/liquid26.css` so the `liquid26` UI skin renders offline with zero external Google Fonts / CDN requests.
+
 ### Solar Icons Set (`frontend/vendor/solar-icons-bundle.js`)
 - **Author / Creator:** **480 Design**
 - **Upstream Source:** [Solar Icons on Figma Community](https://www.figma.com/community/file/1166831539721848736) / [`@iconify-json/solar`](https://github.com/iconify/icon-sets)

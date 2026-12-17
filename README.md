@@ -15,7 +15,7 @@
   <a href="https://python.org"><img src="https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white" alt="Python" /></a>
   <a href="https://fastapi.tiangolo.com"><img src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white" alt="FastAPI" /></a>
   <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/SQLite-WAL%20Mode-003B57?logo=sqlite&logoColor=white" alt="SQLite" /></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/Tests-482%2B%20Passing-brightgreen" alt="Tests: 482+ Passing" /></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/Tests-491%2B%20Passing-brightgreen" alt="Tests: 491+ Passing" /></a>
 </p>
 
 > **Languages:** [English](#english) | [Tiếng Việt](#tiếng-việt)
@@ -35,7 +35,7 @@ Designed around **Edge-First, Local-First & Zero-Telemetry Data Sovereignty**:
 - **Public Community Sandbox Demo ([`https://fnb.vnaigc.com`](https://fnb.vnaigc.com)):** Ephemeral showcase running `DEMO_SANDBOX_MODE=true` with synthetic accounts only (auto-wipes every 6 hours; never enter real personal data).
 
 #### Mobile Web App (PWA) & Desktop Executive Views
-Open `http://<store_lan_ip>:8100/` directly in Safari or Chrome on staff phones (**Add to Home Screen** — zero App Store / Play Store download required):
+Open `http://<store_lan_ip>:8100/` directly in Safari or Chrome on staff phones (**Add to Home Screen** — zero App Store / Play Store download required). Ships in `v1.2.0` with the **`liquid26` Dual-Skin (`Warm Mist Light` default + `Obsidian Dark` toggle)**, offline **Be Vietnam Pro** WOFF2 typography (`89.5 KB`), and instant `?skin=classic` fallback:
 
 <p align="center">
   <img src="docs/images/01_auth_gate_login.webp" width="31%" alt="Auth Gate Login" />
@@ -258,7 +258,7 @@ Mở thư mục repo bằng Claude Code, Codex, Cursor, Antigravity hoặc Herme
 
 Mọi bài kiểm thử trong `tests/` đều chạy trong sandbox cô lập `/tmp`, bảo vệ 100% dữ liệu thật trong `data/fnbop.db`:
 ```bash
-# Chạy toàn bộ 482+ bài kiểm thử tự động
+# Chạy toàn bộ 491+ bài kiểm thử tự động
 PYTHONPATH=.:backend pytest tests/ -q --ignore=tests/test_live_system_readiness.py
 
 # Chạy cổng kiểm định chất lượng 8 tầng (tích hợp Chrome Headless)

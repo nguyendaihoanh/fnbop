@@ -153,6 +153,7 @@ import {
 } from "./src/modules/adminModule.js";
 import {
   initTheme,
+  initSkin,
   initResponsiveViewMode,
   toggleResponsiveViewMode,
   getAvailableTabs,
@@ -324,6 +325,7 @@ if (typeof window !== "undefined") {
 
   window.getIconSvg = getIconSvg;
   window.initTheme = initTheme;
+  window.initSkin = initSkin;
   window.initResponsiveViewMode = initResponsiveViewMode;
   window.toggleResponsiveViewMode = toggleResponsiveViewMode;
   window.getAvailableTabs = getAvailableTabs;
@@ -371,6 +373,7 @@ function setupTopbarMore() {
 // ==========================================================================
 function bootApp() {
   initTheme();
+  initSkin();
   initResponsiveViewMode();
   setupSheetBackdrops();
   setupTopbarMore();
@@ -420,6 +423,9 @@ function bootApp() {
     if (typeof window.switchTab === "function") {
       window.switchTab(defaultTab);
     }
+    if (typeof window.refreshLiquid26Widgets === "function") {
+      window.refreshLiquid26Widgets(null, true);
+    }
   };
 
   setupAuth(handleSuccessfulAuth);
@@ -465,6 +471,7 @@ export {
   removeAccents,
   copyTextToClipboard,
   initTheme,
+  initSkin,
   initResponsiveViewMode,
   toggleResponsiveViewMode,
   setupNav,

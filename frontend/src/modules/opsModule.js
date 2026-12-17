@@ -351,8 +351,16 @@ export function renderTabOps() {
   // 4. Aggregated Cost Leakage & Violations Box (Cộng dồn thông minh)
   state.staffAggMapCache = staffAggMap;
   renderAggAlerts();
-  fetchPendingHangingShifts().then(() => renderAggAlerts()).catch(() => {});
+  fetchPendingHangingShifts().then(() => {
+    renderAggAlerts();
+    if (typeof window !== 'undefined' && typeof window.refreshLiquid26Widgets === 'function') {
+      window.refreshLiquid26Widgets('ops');
+    }
+  }).catch(() => {});
   setupBentoCardInteractions();
+  if (typeof window !== 'undefined' && typeof window.refreshLiquid26Widgets === 'function') {
+    window.refreshLiquid26Widgets('ops');
+  }
 }
 
 export async function confirmShiftOT(shiftKey, action, approvedMins, note = '') {
@@ -890,6 +898,12 @@ export async function loadOpsToggles() {
     }
   ];
 
+  state.emergencyRemoteCheckin = String((toggles.emergency_remote_checkin || {}).value || "0") === "1";
+  state.autoRemindShifts = String((toggles.auto_remind_shifts || {}).value || "1") === "1";
+  if (typeof window !== "undefined" && typeof window.refreshLiquid26Widgets === "function") {
+    window.refreshLiquid26Widgets("ops", true);
+  }
+
   let html = `<div class="ui-inset-group">`;
   toggleConfigs.forEach(cfg => {
     const item = toggles[cfg.key] || {};
@@ -936,6 +950,11 @@ export async function loadOpsToggles() {
       input.disabled = true;
       try {
         await updateOpsToggle(cfg.key, targetVal);
+        if (cfg.key === "emergency_remote_checkin") state.emergencyRemoteCheckin = isChecked;
+        if (cfg.key === "auto_remind_shifts") state.autoRemindShifts = isChecked;
+        if (typeof window !== "undefined" && typeof window.refreshLiquid26Widgets === "function") {
+          window.refreshLiquid26Widgets("ops", true);
+        }
         triggerHaptic(cfg.isEmergency && isChecked ? "urgent" : "success");
         const actionVerb = isChecked ? "Đã bật" : "Đã tắt";
         showToast(`${actionVerb}: ${cfg.title}`);

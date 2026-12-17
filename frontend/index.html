@@ -6,6 +6,7 @@
   <title>FnBOps WFM - Workforce Management &amp; Vận Hành F&amp;B</title>
   <link rel="stylesheet" href="atomic-tokens.css?v=20261014_warm_espresso">
   <link rel="stylesheet" href="mobile.css?v=20261011_roster_fair_v2">
+  <link rel="stylesheet" href="liquid26.css?v=20261217_l26_v8b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="FnBOps">
@@ -1135,6 +1136,20 @@
       font-family: var(--font-mono, 'Geist Mono', ui-monospace, monospace);
     }
   </style>
+  <script>
+    (function(){try{
+      var mk='fnbops_ui_skin_v26_migrated',sk='fnbops_ui_skin';
+      var p=new URLSearchParams(location.search||'').get('skin');
+      p=p?p.trim().toLowerCase():'';
+      var skin='liquid26';
+      if(p==='classic'||p==='liquid26'){skin=p;localStorage.setItem(mk,'1');localStorage.setItem(sk,p);}
+      else{var sv=localStorage.getItem(sk);var mg=localStorage.getItem(mk)==='1';if(sv&&(mg||sv==='liquid26'))skin=sv;}
+      document.documentElement.setAttribute('data-skin',skin);
+      var th=localStorage.getItem('wfm_theme')||localStorage.getItem('fnbops_theme')||'light';
+      th=(th==='dark')?'dark':'light';
+      document.documentElement.setAttribute('data-theme',th);
+    }catch(_){}})();
+  </script>
 </head>
 <body>
 
@@ -1184,6 +1199,7 @@
 
   <div class="mobile-app" id="appContainer">
     <div id="demoSandboxTopBanner" class="demo-sandbox-banner demo-sandbox-banner-top d-none" role="note"></div>
+    <div id="l26TopPill" class="l26-only"></div>
 
     <!-- TOP COMPACT BAR (52px FLUID) -->
     <header class="mobile-topbar">
@@ -1237,6 +1253,7 @@
 
       <!-- TAB 1: VẬN HÀNH (OPS) — ZERO BLANK SPACE & HIGH DENSITY -->
       <section id="tabOps" class="tab-view active">
+        <div id="l26OpsMount" class="l26-only"></div>
         <!-- 4 Bento KPI Chips -->
         <div class="bento-grid">
           <!-- 1. QUỸ LƯƠNG TỔNG -->
@@ -1437,6 +1454,7 @@
 
       <!-- TAB 2: Lịch Làm Việc -->
       <section id="tabRoster" class="tab-view">
+        <div id="l26RosterMount" class="l26-only"></div>
         <!-- MANAGER ROSTER TOOLBAR -->
         <div id="managerRosterToolbar" style="display:none; gap: 8px; margin-bottom: 12px;">
           <button id="btnAutoRoster" class="sheet-btn secondary" style="flex: 1.2; padding: 9px; font-size: 12px; font-weight: 700; border-color: var(--accent-amber); color: var(--accent-amber);">Xếp Lịch Tự Động</button>
@@ -1574,6 +1592,7 @@
 
       <!-- TAB 3: Bảng Lương & Chi Trả -->
       <section id="tabPayslip" class="tab-view">
+        <div id="l26PayslipMount" class="l26-only"></div>
         <!-- MANAGER DUAL-MODE SEGMENTED CONTROL (Chỉ hiện khi đăng nhập quyền Quản Lý) -->
         <div id="managerPayslipSegmentedControl" style="display:none; margin-bottom:12px; background:var(--bg-card-sub); border:1px solid var(--border); border-radius:10px; padding:3px; gap:4px;">
           <button type="button" id="btnMgrPayslipSelf" style="flex:1; padding:8px 6px; font-size:12px; font-weight:700; border-radius:8px; border:none; background:var(--bg-card); color:var(--text-primary); cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,0.08); display:flex; align-items:center; justify-content:center; gap:5px;">
@@ -1625,6 +1644,7 @@
 
       <!-- TAB 4: Chấm Công & Ca Trực -->
       <section id="tabAttendance" class="tab-view">
+        <div id="l26AttendanceMount" class="l26-only"></div>
         <div class="attendance-container">
           
           <div class="attendance-col-left">
@@ -2020,13 +2040,26 @@
         </div>
 
         <div class="action-sheet-items">
-          <!-- Đổi Theme Sáng / Tối -->
-          <button type="button" id="btnThemeSheet" class="action-sheet-item">
+          <!-- Đổi Theme Sáng / Tối (Segmented trong menu 3 chấm trên liquid26) -->
+          <div id="btnThemeSheet" class="action-sheet-item l26-theme-sheet-row" role="group" aria-label="Đổi Giao Diện Sáng / Tối">
             <span class="action-sheet-icon" id="themeSheetIcon">
               <iconify-icon icon="solar:moon-linear" width="18" height="18"></iconify-icon>
             </span>
             <span class="action-sheet-text">Đổi Giao Diện Sáng / Tối</span>
-            <span class="action-sheet-badge" id="themeCurrentLabel">Sáng</span>
+            <span class="action-sheet-badge l26-hide-on-l26" id="themeCurrentLabel">Sáng</span>
+            <div class="l26-mini-seg l26-only" role="group" aria-label="Chọn Sáng hoặc Tối">
+              <button type="button" id="btnThemeOptLight" class="l26-mini-seg-btn active" data-theme-opt="light">Sáng</button>
+              <button type="button" id="btnThemeOptDark" class="l26-mini-seg-btn" data-theme-opt="dark">Tối</button>
+            </div>
+          </div>
+
+          <!-- Chuyển Giao Diện Liquid 2026 / Cổ Điển -->
+          <button type="button" id="btnSkinSheet" class="action-sheet-item">
+            <span class="action-sheet-icon">
+              <iconify-icon icon="solar:magic-wand-3-bold" width="18" height="18"></iconify-icon>
+            </span>
+            <span class="action-sheet-text">Phong Cách Giao Diện</span>
+            <span class="action-sheet-badge" id="skinCurrentLabel">Liquid 2026</span>
           </button>
 
           <!-- Đổi Ngôn Ngữ / Language Switcher (5 Quốc Gia) -->
@@ -3580,7 +3613,7 @@
   
 
 
-  <script type="module" src="mobile.js?v=20261016_v8_8"></script>
+  <script type="module" src="mobile.js?v=20261217_l26_v8b"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {

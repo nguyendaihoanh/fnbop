@@ -56,6 +56,9 @@ export async function fetchRosterWeekData(weekId = 'current', forceRefresh = fal
           state.currentRosterWeeksCache['next'] = data;
           state.currentNextWeekRosterData = data;
         }
+        if (typeof window !== 'undefined' && typeof window.refreshLiquid26Widgets === 'function') {
+          window.refreshLiquid26Widgets('roster', true);
+        }
         return data;
       }
     }
@@ -2658,6 +2661,9 @@ export function renderTabRoster() {
 
   // Render High-Density Weekly Analytics cho Quản lý
   renderWeeklyRosterAnalytics(currentWeekDates, filtered, rosterData);
+  if (typeof window !== 'undefined' && typeof window.refreshLiquid26Widgets === 'function') {
+    window.refreshLiquid26Widgets('roster');
+  }
 }
 
 export function renderStaffMySchedule(currentWeekDates, filtered, rosterData) {
