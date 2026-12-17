@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Nguyen Dai Hoanh (VNAIGC) <hoanh@vnaigc.com>
 # Additional terms under AGPL-3.0 Section 7 apply; see NOTICE.
 import re
-from typing import Optional, List, Literal
+from typing import Optional, List, Dict, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -79,6 +79,8 @@ class UpdateStaffProfileData(BaseModel):
     pin: Optional[str] = None
     fixed_shift: Optional[str] = None
     hourly_rate: Optional[int] = Field(default=None, ge=0, le=500000)
+    effective_month: Optional[str] = None
+    wage_history: Optional[Dict[str, int]] = None
     salary_type: Optional[str] = None
     fixed_salary: Optional[int] = Field(default=None, ge=0)
     role: Optional[str] = None  # STAFF | MANAGER

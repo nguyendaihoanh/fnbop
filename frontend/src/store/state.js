@@ -519,6 +519,18 @@ export function processData() {
     const iLate = getIdx(headers, ["Trễ"]);
 
     let rawList = [];
+    const computedShifts = (state.rawData && state.rawData._meta && state.rawData._meta.computed_shifts) || {};
+    const computedShiftsByCanon = {};
+    for (const [ckey, cval] of Object.entries(computedShifts)) {
+      computedShiftsByCanon[ckey] = cval;
+      const cp = ckey.split("|");
+      if (cp.length >= 4) {
+        const cName = getCanonicalStaffName(cp[1]);
+        const canonKey = `${cp[0]}|${cName}|${cp[2]}|${cp[3]}`;
+        if (!computedShiftsByCanon[canonKey]) computedShiftsByCanon[canonKey] = cval;
+      }
+    }
+
     for (let i = 1; i < dlTab.length; i++) {
       const r = dlTab[i];
       if (!r || r.length === 0) continue;
@@ -547,6 +559,7 @@ export function processData() {
 
       const emp = state.employeesMap[name] || { wage: 17000, role: getStaffRole(name) };
       const shiftKey = `${dateStr}|${name}|${shift}|${timeIn}`;
+      const srvShift = computedShiftsByCanon[shiftKey] || computedShiftsByCanon[`${dateStr}|${rawName}|${shift}|${timeIn}`] || null;
       const shiftApprovals = (state.rawData && state.rawData._meta && state.rawData._meta.shift_approvals) || {};
       let approval = shiftApprovals[shiftKey] || null;
       if (!approval) {
@@ -594,9 +607,10 @@ export function processData() {
         }
       }
 
+      const effectiveEmpWage = (srvShift && Number(srvShift.wage) > 0) ? Number(srvShift.wage) : (emp.wage || 17000);
       let otMins = Math.max(0, effectiveMins - stdShiftMins);
       let stdMins = effectiveMins - otMins;
-      let ratePerMin = emp.wage / 60;
+      let ratePerMin = effectiveEmpWage / 60;
 
       const isHoliday = isHolidayDate(dateStr);
       const holidayMultiplier = isHoliday ? 2 : 1;
@@ -616,11 +630,11 @@ export function processData() {
         standardShiftMins: stdShiftMins,
         overtimeMins: otMins,
         lateMins,
-        standardCost: stdMins * ratePerMin * holidayMultiplier,
-        overtimeCost: otMins * ratePerMin * holidayMultiplier,
-        totalCost: effectiveMins * ratePerMin * holidayMultiplier,
+        standardCost: (srvShift && srvShift.standardCost != null && Math.abs((srvShift.effectiveMins || 0) - effectiveMins) < 0.01) ? Number(srvShift.standardCost) : (stdMins * ratePerMin * holidayMultiplier),
+        overtimeCost: (srvShift && srvShift.overtimeCost != null && Math.abs((srvShift.effectiveMins || 0) - effectiveMins) < 0.01) ? Number(srvShift.overtimeCost) : (otMins * ratePerMin * holidayMultiplier),
+        totalCost: (srvShift && srvShift.totalCost != null && Math.abs((srvShift.effectiveMins || 0) - effectiveMins) < 0.01) ? Number(srvShift.totalCost) : (effectiveMins * ratePerMin * holidayMultiplier),
         projectedCost: mins * ratePerMin * holidayMultiplier,
-        empWage: emp.wage || 17000,
+        empWage: effectiveEmpWage,
         isAbnormalShift: (mins > 720),
         isHoliday,
         holidayMultiplier,

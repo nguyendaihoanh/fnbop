@@ -51,6 +51,209 @@ def normalize_str(s: str) -> str:
     return s.lower()
 
 
+def parse_month_num(m_val: Any) -> Optional[int]:
+    """An toàn chuyển đổi month từ các dạng '10', '09', '2026-10', '2026/10' thành số nguyên tháng (1-12)."""
+    if m_val is None:
+        return None
+    s = str(m_val).strip()
+    if not s or s.lower() == "all":
+        return None
+    if "-" in s:
+        parts = s.split("-")
+        try:
+            return int(parts[1]) if len(parts) >= 2 else int(parts[0])
+        except Exception:
+            return None
+    if "/" in s:
+        parts = s.split("/")
+        try:
+            return int(parts[1]) if len(parts) >= 2 else int(parts[0])
+        except Exception:
+            return None
+    try:
+        return int(s)
+    except Exception:
+        return None
+
+
+def _extract_year_month(val: Any) -> Tuple[Optional[int], Optional[int]]:
+    """Trích xuất (năm, tháng) từ các chuỗi 'YYYY-MM', 'DD/MM/YYYY', hoặc '10'."""
+    if val is None:
+        return None, None
+    s = str(val).strip()
+    if not s or s.lower() == "all":
+        return None, None
+    if "-" in s:
+        parts = s.split("-")
+        if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+            y, m = int(parts[0]), int(parts[1])
+            if y > 1900 and 1 <= m <= 12:
+                return y, m
+    if "/" in s:
+        parts = s.split("/")
+        if len(parts) == 3 and parts[2].isdigit() and parts[1].isdigit():
+            y, m = int(parts[2]), int(parts[1])
+            if y > 1900 and 1 <= m <= 12:
+                return y, m
+    return None, parse_month_num(s)
+
+
+def has_explicit_month_wage_rule(acc: Optional[Dict[str, Any]], month: Optional[str] = None) -> bool:
+    """Kiểm tra nhân sự có quy tắc lương theo tháng (`wage_history` hoặc `rate_effective_from`) cho tháng chỉ định."""
+    if not isinstance(acc, dict):
+        return False
+    m_year, m_num = _extract_year_month(month)
+    wh = acc.get("wage_history")
+    if isinstance(wh, dict) and wh:
+        if m_num is None:
+            return True
+        raw_m = str(month or "").strip()
+        candidate_keys = [raw_m, str(m_num), f"{m_num:02d}"]
+        if m_year:
+            candidate_keys.extend([f"{m_year}-{m_num:02d}", f"{m_year}-{m_num}"])
+        for ck in candidate_keys:
+            if ck and ck in wh:
+                return True
+        if not m_year:
+            for k in wh.keys():
+                _, km = _extract_year_month(k)
+                if km == m_num:
+                    return True
+    eff_from = str(acc.get("rate_effective_from") or "").strip()
+    try:
+        prev_rate = int(acc.get("previous_hourly_rate") or 0)
+    except (ValueError, TypeError):
+        prev_rate = 0
+    if eff_from and prev_rate > 0:
+        return True
+    return False
+
+
+def resolve_staff_wage_for_month(
+    acc: Optional[Dict[str, Any]],
+    month: Optional[str] = None,
+    default_wage: int = 17000
+) -> int:
+    """
+    Xác định đơn giá lương/giờ theo tháng cho nhân sự, tránh tăng lương tháng sau làm tăng ngược tháng trước.
+    Thứ tự ưu tiên:
+    1. `wage_history` khớp tháng (`'2026-10'`, `'10'`, `'09'`, ...).
+    2. `previous_hourly_rate` nếu tháng tính lương đứng trước `rate_effective_from`.
+    3. `acc["hourly_rate"]` hoặc `default_wage`.
+    """
+    if not isinstance(acc, dict):
+        return default_wage
+
+    fallback_rate = int(acc.get("hourly_rate") or 0) or default_wage
+    if not month or str(month).strip().lower() == "all":
+        return fallback_rate
+
+    raw_m = str(month).strip()
+    m_year, m_num = _extract_year_month(raw_m)
+    wh = acc.get("wage_history")
+    if isinstance(wh, dict) and wh:
+        candidate_keys = [raw_m]
+        if m_num is not None:
+            if m_year:
+                candidate_keys.extend([f"{m_year}-{m_num:02d}", f"{m_year}-{m_num}"])
+            candidate_keys.extend([str(m_num), f"{m_num:02d}"])
+        for ck in candidate_keys:
+            if ck and ck in wh:
+                try:
+                    val = int(wh[ck])
+                    if val > 0:
+                        return val
+                except (ValueError, TypeError):
+                    pass
+        if m_num is not None and m_year is None:
+            matched_vals = []
+            for k, v in wh.items():
+                _, km = _extract_year_month(k)
+                if km == m_num:
+                    try:
+                        val = int(v)
+                        if val > 0:
+                            matched_vals.append((str(k), val))
+                    except (ValueError, TypeError):
+                        pass
+            if matched_vals:
+                matched_vals.sort(key=lambda item: item[0])
+                return matched_vals[-1][1]
+
+    eff_from = str(acc.get("rate_effective_from") or "").strip()
+    try:
+        prev_rate = int(acc.get("previous_hourly_rate") or 0)
+    except (ValueError, TypeError):
+        prev_rate = 0
+    if eff_from and prev_rate > 0 and m_num is not None:
+        eff_year, eff_month = _extract_year_month(eff_from)
+        if eff_month is not None:
+            if m_year is not None and eff_year is not None:
+                if (m_year, m_num) < (eff_year, eff_month):
+                    return prev_rate
+            elif m_num < eff_month:
+                return prev_rate
+
+    return fallback_rate
+
+
+def _normalize_shift_session_label(shift_name: Any) -> str:
+    s_lower = normalize_str(str(shift_name or ""))
+    if "sang" in s_lower:
+        return "Sáng"
+    if "chieu" in s_lower:
+        return "Chiều"
+    if "toi" in s_lower:
+        return "Tối"
+    if "gay" in s_lower:
+        return "Gãy"
+    return str(shift_name or "").strip().title() or "Khác"
+
+
+def _parse_hh_mm_mins(t_str: Any) -> Optional[int]:
+    if not t_str:
+        return None
+    m = re.search(r"(\d{1,2}):(\d{2})", str(t_str).strip())
+    if not m:
+        return None
+    h, mi = int(m.group(1)), int(m.group(2))
+    if 0 <= h <= 23 and 0 <= mi <= 59:
+        return h * 60 + mi
+    return None
+
+
+def compute_unclamped_worked_mins(
+    checkin: Any,
+    checkout: Any,
+    scheduled_start: Any = None,
+    fallback_tot_mins: Any = 0.0,
+) -> float:
+    """
+    Compute actual worked duration in minutes without checkout clamping (`max_allowed_out`).
+    If staff checked in slightly before `scheduled_start` (<= 180 mins), count from
+    `scheduled_start` so early arrival does not inflate overtime into false PENDING OT.
+    """
+    try:
+        fallback_val = float(fallback_tot_mins or 0.0)
+    except (ValueError, TypeError):
+        fallback_val = 0.0
+
+    cin_m = _parse_hh_mm_mins(checkin)
+    cout_m = _parse_hh_mm_mins(checkout)
+    if cin_m is None or cout_m is None:
+        return max(0.0, fallback_val)
+
+    eff_in = cin_m
+    sched_m = _parse_hh_mm_mins(scheduled_start)
+    if sched_m is not None and cin_m < sched_m and (sched_m - cin_m) <= 180:
+        eff_in = sched_m
+
+    diff = cout_m - eff_in
+    if diff < 0:
+        diff += 1440
+    return float(max(0, diff))
+
+
 def calculate_progressive_late_penalties(late_minutes_list: List[int], month: Optional[str] = None) -> Tuple[int, List[str]]:
     """
     Server-side implementation of progressive discipline late deduction.
@@ -533,11 +736,14 @@ def calculate_staff_payslip_breakdown(
     base_wage = 17000 # default
     full_display_name = staff_name
     found_wage_in_accounts = False
+    matched_acc: Optional[Dict[str, Any]] = None
 
     salary_type = "HOURLY"
     fixed_salary = 0
 
     for uname, acc in staff_accounts.items():
+        if not isinstance(acc, dict):
+            continue
         acc_fn = acc.get("full_name") or ""
         aliases = acc.get("aliases") or []
         sheet_names = acc.get("sheet_names") or []
@@ -548,8 +754,9 @@ def calculate_staff_payslip_breakdown(
             full_display_name = acc_fn if acc_fn else staff_name
             salary_type = str(acc.get("salary_type") or "HOURLY").upper()
             fixed_salary = int(acc.get("fixed_salary") or 0)
-            rate = acc.get("hourly_rate")
-            if rate and int(rate) > 0:
+            matched_acc = acc
+            rate = resolve_staff_wage_for_month(acc, month, default_wage=0)
+            if rate > 0:
                 base_wage = int(rate)
                 found_wage_in_accounts = True
                 break
@@ -582,6 +789,36 @@ def calculate_staff_payslip_breakdown(
     else:
         role_bar_rate = max(cfg_bar_rate, base_wage)
         role_service_rate = max(cfg_service_rate, base_wage)
+
+    target_month_num = parse_month_num(month)
+    explicit_month_rule = has_explicit_month_wage_rule(matched_acc, month)
+    log_rate_snapshots: Dict[str, int] = {}
+    for l_item in attendance_logs:
+        if not isinstance(l_item, dict):
+            continue
+        try:
+            l_snap = int(l_item.get("hourly_rate_snapshot") or 0)
+        except (ValueError, TypeError):
+            l_snap = 0
+        if l_snap <= 0:
+            continue
+        l_date = str(l_item.get("date") or "").strip()
+        if not l_date:
+            continue
+        if target_month_num is not None:
+            lm_snap = parse_month_num(l_date)
+            if lm_snap is not None and lm_snap != target_month_num:
+                continue
+        l_shift = l_item.get("shift_name") or l_item.get("shift") or ("Ca Sáng" if "sang" in str(l_item.get("shift_key", "")) else "Ca Tối")
+        l_norm_s = _normalize_shift_session_label(l_shift)
+        l_emp_raw = str(l_item.get("display_name") or l_item.get("full_name") or l_item.get("staff_name") or l_item.get("username") or "").strip()
+        if not l_emp_raw:
+            continue
+        l_canon = get_canonical_name(l_emp_raw, staff_accounts)
+        l_norm_d = normalize_date_key(l_date)
+        l_in = str(l_item.get("checkin_time") or l_item.get("checkin") or "").strip()[:5]
+        log_rate_snapshots[f"{l_norm_d}|{l_canon}|{l_norm_s}|{l_in}"] = l_snap
+        log_rate_snapshots[f"{l_norm_d}|{l_canon}|{l_norm_s}"] = l_snap
 
     # 2. Iterate DỮ LIỆU for shifts, hours, OT and late arrivals
     du_lieu = data_json.get("DỮ LIỆU", [])
@@ -631,20 +868,12 @@ def calculate_staff_payslip_breakdown(
                     pass
 
         # Dedup duplicate shifts by (date, name, normalized_shift, start_time)
-        s_lower = normalize_str(shift_name)
-        if "sang" in s_lower:
-            norm_s = "Sáng"
-        elif "chieu" in s_lower:
-            norm_s = "Chiều"
-        elif "toi" in s_lower:
-            norm_s = "Tối"
-        elif "gay" in s_lower:
-            norm_s = "Gãy"
-        else:
-            norm_s = str(shift_name).strip().title() or "Khác"
+        norm_s = _normalize_shift_session_label(shift_name)
 
         start_time = str(checkin or "").strip()[:5]
         shift_dedup_key = f"{date_str}|{emp_canonical}|{norm_s}|{start_time}"
+        shift_norm_snap_key = f"{normalize_date_key(date_str)}|{emp_canonical}|{norm_s}|{start_time}"
+        shift_norm_fallback_key = f"{normalize_date_key(date_str)}|{emp_canonical}|{norm_s}"
         if shift_dedup_key in seen_shifts:
             continue
         seen_shifts.add(shift_dedup_key)
@@ -697,7 +926,19 @@ def calculate_staff_payslip_breakdown(
         if len(row) > 10 and row[10]:
             shift_data["extra"] = str(row[10])
         shift_role = resolve_shift_role(shift_data, emp_canonical, date_str, shift_name)
-        shift_rate = role_bar_rate if shift_role == "BAR" else role_service_rate
+        row_base_wage = base_wage
+        row_explicit_rule = explicit_month_rule
+        if target_month_num is None and matched_acc:
+            row_m_val = str(row[8]).strip() if len(row) > 8 and row[8] else date_str
+            row_base_wage = resolve_staff_wage_for_month(matched_acc, row_m_val, default_wage=base_wage)
+            row_explicit_rule = has_explicit_month_wage_rule(matched_acc, row_m_val)
+        eff_bar_rate = max(cfg_bar_rate, row_base_wage) if has_custom_role_rates else row_base_wage
+        eff_svc_rate = max(cfg_service_rate, row_base_wage) if has_custom_role_rates else row_base_wage
+        shift_rate = eff_bar_rate if shift_role == "BAR" else eff_svc_rate
+        snap_rate = log_rate_snapshots.get(shift_norm_snap_key, log_rate_snapshots.get(shift_norm_fallback_key, 0))
+        if snap_rate > 0 and not has_custom_role_rates:
+            if not row_explicit_rule or snap_rate == row_base_wage:
+                shift_rate = snap_rate
         rate_per_min = shift_rate / 60.0
 
         is_holiday = is_holiday_date(date_str)
@@ -853,17 +1094,7 @@ def calculate_staff_payslip_breakdown(
 
         s_key = log.get("shift_key", "sang")
         s_name = log.get("shift_name") or log.get("shift") or ("Ca Sáng" if "sang" in s_key else "Ca Tối")
-        s_lower = normalize_str(s_name)
-        if "sang" in s_lower:
-            norm_s = "Sáng"
-        elif "chieu" in s_lower:
-            norm_s = "Chiều"
-        elif "toi" in s_lower:
-            norm_s = "Tối"
-        elif "gay" in s_lower:
-            norm_s = "Gãy"
-        else:
-            norm_s = str(s_name).strip().title() or "Khác"
+        norm_s = _normalize_shift_session_label(s_name)
 
         start_time = str(cin or "").strip()[:5]
         shift_dedup_key = f"{log_date}|{target_canonical}|{norm_s}|{start_time}"
@@ -917,38 +1148,67 @@ def calculate_staff_payslip_breakdown(
                 effective_mins = float(approval.get("approved_mins") or std_shift_mins)
                 ot_status = "CUT"
             else:
-                eff_val = log.get("effective_duration_mins")
-                if eff_val is not None and float(eff_val) > 0 and not is_historic:
-                    raw_mins = float(eff_val)
+                unclamped_mins = compute_unclamped_worked_mins(
+                    cin,
+                    cout,
+                    scheduled_start=log.get("scheduled_start"),
+                    fallback_tot_mins=tot_mins,
+                )
+                if unclamped_mins > (std_shift_mins + POLICY_OT_BUFFER_MINS):
+                    raw_mins = unclamped_mins
+                    if is_historic:
+                        effective_mins = raw_mins if raw_mins <= 720 else float(std_shift_mins)
+                        ot_status = "APPROVED"
+                    else:
+                        # Pay remains capped at std_shift_mins until Admin approves/cuts OT,
+                        # while true unclamped raw_mins surfaces the shift in PENDING OT queue.
+                        effective_mins = float(std_shift_mins)
+                        ot_status = "PENDING"
                 else:
-                    raw_mins = float(tot_mins) if float(tot_mins) > 0 else float(std_shift_mins)
+                    eff_val = log.get("effective_duration_mins")
+                    if eff_val is not None and float(eff_val) > 0 and not is_historic:
+                        raw_mins = float(eff_val)
+                    else:
+                        raw_mins = float(tot_mins) if float(tot_mins) > 0 else float(std_shift_mins)
 
-                # Khóa an toàn trần thời gian (Capped duration safeguard):
-                # Không một ca đơn lẻ nào được vượt quá 720 phút (12 tiếng) nếu chưa có Admin duyệt
-                if raw_mins > 720 and not is_historic:
-                    raw_mins = float(std_shift_mins)
+                    # Khóa an toàn trần thời gian (Capped duration safeguard):
+                    # Không một ca đơn lẻ nào được vượt quá 720 phút (12 tiếng) nếu chưa có Admin duyệt
+                    if raw_mins > 720 and not is_historic:
+                        raw_mins = float(std_shift_mins)
 
-                if raw_mins <= std_shift_mins:
-                    effective_mins = raw_mins
-                    ot_status = "STANDARD"
-                elif raw_mins <= (std_shift_mins + POLICY_OT_BUFFER_MINS):
-                    effective_mins = raw_mins
-                    ot_status = "OT_PERF"
-                elif is_historic:
-                    effective_mins = raw_mins
-                    ot_status = "APPROVED"
-                else:
-                    effective_mins = std_shift_mins
-                    ot_status = "PENDING"
+                    if raw_mins <= std_shift_mins:
+                        effective_mins = raw_mins
+                        ot_status = "STANDARD"
+                    elif raw_mins <= (std_shift_mins + POLICY_OT_BUFFER_MINS):
+                        effective_mins = raw_mins
+                        ot_status = "OT_PERF"
+                    elif is_historic:
+                        effective_mins = raw_mins
+                        ot_status = "APPROVED"
+                    else:
+                        effective_mins = std_shift_mins
+                        ot_status = "PENDING"
 
         ot_mins = max(0, effective_mins - std_shift_mins)
         std_mins = effective_mins - ot_mins
 
         shift_role = resolve_shift_role(log, target_canonical, log_date, s_name)
-        if log.get("hourly_rate_snapshot") and int(log.get("hourly_rate_snapshot")) > 0:
-            shift_rate = int(log.get("hourly_rate_snapshot"))
-        else:
-            shift_rate = role_bar_rate if shift_role == "BAR" else role_service_rate
+        log_base_wage = base_wage
+        log_explicit_rule = explicit_month_rule
+        if target_month_num is None and matched_acc:
+            log_m_val = log_date or log_month
+            log_base_wage = resolve_staff_wage_for_month(matched_acc, log_m_val, default_wage=base_wage)
+            log_explicit_rule = has_explicit_month_wage_rule(matched_acc, log_m_val)
+        eff_bar_rate = max(cfg_bar_rate, log_base_wage) if has_custom_role_rates else log_base_wage
+        eff_svc_rate = max(cfg_service_rate, log_base_wage) if has_custom_role_rates else log_base_wage
+        shift_rate = eff_bar_rate if shift_role == "BAR" else eff_svc_rate
+        try:
+            snap_rate = int(log.get("hourly_rate_snapshot") or 0)
+        except (ValueError, TypeError):
+            snap_rate = 0
+        if snap_rate > 0 and not has_custom_role_rates:
+            if not log_explicit_rule or snap_rate == log_base_wage:
+                shift_rate = snap_rate
         rate_per_min = shift_rate / 60.0
 
         is_holiday = is_holiday_date(log_date)
@@ -1319,10 +1579,14 @@ def compute_all_shift_records_server_side(
             if c_name not in wages_by_canon or wages_by_canon[c_name] <= 17000:
                 wages_by_canon[c_name] = w
 
+    accounts_by_canon: Dict[str, Dict[str, Any]] = {}
     for uname, acc in staff_accounts.items():
         if not isinstance(acc, dict):
             continue
         c_name = get_canonical_name(acc.get("full_name") or uname, staff_accounts)
+        is_active_acc = str(acc.get("status", "ACTIVE")).strip().upper() != "INACTIVE"
+        if c_name not in accounts_by_canon or is_active_acc:
+            accounts_by_canon[c_name] = acc
         rate = int(acc.get("hourly_rate") or 0)
         if rate > 0 and (c_name not in wages_by_canon or rate > wages_by_canon[c_name]):
             wages_by_canon[c_name] = rate
@@ -1392,7 +1656,12 @@ def compute_all_shift_records_server_side(
 
         ot_mins = max(0.0, effective_mins - std_shift_mins)
         std_mins = effective_mins - ot_mins
-        emp_wage = wages_by_canon.get(canon_name, 17000)
+        acc_obj = accounts_by_canon.get(canon_name)
+        month_ctx = date_str if ("/" in date_str or "-" in date_str) else month_str
+        if acc_obj:
+            emp_wage = resolve_staff_wage_for_month(acc_obj, month_ctx, default_wage=wages_by_canon.get(canon_name, 17000))
+        else:
+            emp_wage = wages_by_canon.get(canon_name, 17000)
         rate_per_min = emp_wage / 60.0
 
         is_hol = is_holiday_date(date_str)

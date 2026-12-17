@@ -83,6 +83,9 @@ def upsert_staff_account(
     salary_type: str = "HOURLY",
     fixed_salary: int = 0,
     token_version: Optional[int] = None,
+    wage_history: Optional[Dict[str, int]] = None,
+    previous_hourly_rate: Optional[int] = None,
+    rate_effective_from: Optional[str] = None,
     tenant_id: str = DEFAULT_TENANT_ID,
     db_path: Optional[str] = None
 ) -> None:
@@ -97,7 +100,6 @@ def upsert_staff_account(
 
     if allowed_roles is not None:
         if isinstance(allowed_roles, list):
-            import json
             final_allowed_roles = json.dumps(allowed_roles, ensure_ascii=False)
         else:
             final_allowed_roles = str(allowed_roles)
@@ -121,15 +123,19 @@ def upsert_staff_account(
                 final_emp_id = f"EMP_{next_num:03d}"
 
         final_token_ver = int(token_version) if token_version is not None else 1
+        wage_history_param = json.dumps(wage_history, ensure_ascii=False) if isinstance(wage_history, dict) else None
+        prev_rate_param = int(previous_hourly_rate) if previous_hourly_rate is not None else None
+        rate_eff_param = str(rate_effective_from).strip() if rate_effective_from is not None else None
 
         with conn:
             conn.execute("""
                 INSERT INTO staff_accounts (
                     username, employee_id, tenant_id, full_name, display_name, pin_hash,
                     role, position, gender, status, email, phone, hourly_rate, is_active, allowed_roles,
-                    salary_type, fixed_salary, token_version
+                    salary_type, fixed_salary, token_version,
+                    wage_history_json, previous_hourly_rate, rate_effective_from
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, '{}'), COALESCE(?, 0), COALESCE(?, ''))
                 ON CONFLICT(username) DO UPDATE SET
                     employee_id = CASE WHEN staff_accounts.employee_id IS NULL OR staff_accounts.employee_id = '' THEN excluded.employee_id ELSE staff_accounts.employee_id END,
                     full_name = excluded.full_name,
@@ -146,7 +152,10 @@ def upsert_staff_account(
                     allowed_roles = CASE WHEN excluded.allowed_roles != '[]' THEN excluded.allowed_roles ELSE staff_accounts.allowed_roles END,
                     salary_type = excluded.salary_type,
                     fixed_salary = excluded.fixed_salary,
-                    token_version = CASE WHEN ? IS NOT NULL THEN ? ELSE COALESCE(staff_accounts.token_version, 1) END
+                    token_version = CASE WHEN ? IS NOT NULL THEN ? ELSE COALESCE(staff_accounts.token_version, 1) END,
+                    wage_history_json = CASE WHEN ? IS NOT NULL THEN ? ELSE COALESCE(staff_accounts.wage_history_json, '{}') END,
+                    previous_hourly_rate = CASE WHEN ? IS NOT NULL THEN ? ELSE COALESCE(staff_accounts.previous_hourly_rate, 0) END,
+                    rate_effective_from = CASE WHEN ? IS NOT NULL THEN ? ELSE COALESCE(staff_accounts.rate_effective_from, '') END
             """, (
                 clean_u,
                 final_emp_id,
@@ -166,8 +175,17 @@ def upsert_staff_account(
                 (salary_type or "HOURLY").upper(),
                 int(fixed_salary or 0),
                 final_token_ver,
+                wage_history_param,
+                prev_rate_param,
+                rate_eff_param,
                 token_version,
-                token_version
+                token_version,
+                wage_history_param,
+                wage_history_param,
+                prev_rate_param,
+                prev_rate_param,
+                rate_eff_param,
+                rate_eff_param,
             ))
     finally:
         conn.close()
@@ -226,12 +244,21 @@ def get_staff_directory_map(
         _ensure_staff_accounts_table(conn)
         cur = conn.cursor()
         cur.execute(
-            """SELECT username, employee_id, full_name, display_name, role, position, gender, status, hourly_rate, is_active
+            """SELECT username, employee_id, full_name, display_name, role, position, gender, status, hourly_rate, is_active,
+                      wage_history_json, previous_hourly_rate, rate_effective_from
                FROM staff_accounts WHERE tenant_id = ? ORDER BY employee_id ASC, username ASC""",
             (tenant_id,)
         )
         for r in cur.fetchall():
             u = r["username"]
+            wh_parsed: Dict[str, Any] = {}
+            if r["wage_history_json"]:
+                try:
+                    loaded_wh = json.loads(r["wage_history_json"])
+                    if isinstance(loaded_wh, dict):
+                        wh_parsed = loaded_wh
+                except Exception:
+                    wh_parsed = {}
             directory[u] = {
                 "username": u,
                 "employee_id": r["employee_id"] or "",
@@ -243,6 +270,9 @@ def get_staff_directory_map(
                 "status": r["status"] or "ACTIVE",
                 "hourly_rate": int(r["hourly_rate"] or 17000),
                 "is_active": bool(r["is_active"]),
+                "wage_history": wh_parsed,
+                "previous_hourly_rate": int(r["previous_hourly_rate"] or 0),
+                "rate_effective_from": r["rate_effective_from"] or "",
                 "aliases": []
             }
 
@@ -367,14 +397,19 @@ def bootstrap_sync_staff_auth_to_sqlite(
                 allowed_roles_json = json.dumps(allowed_roles, ensure_ascii=False) if allowed_roles is not None else "[]"
 
                 token_ver = int(acc.get("token_version", 1))
+                wh_raw = acc.get("wage_history")
+                wh_json = json.dumps(wh_raw, ensure_ascii=False) if isinstance(wh_raw, dict) else "{}"
+                prev_hr = int(acc.get("previous_hourly_rate") or 0)
+                rate_eff = str(acc.get("rate_effective_from") or "")
 
                 conn.execute("""
                     INSERT INTO staff_accounts (
                         username, employee_id, tenant_id, full_name, display_name, pin_hash,
                         role, position, gender, status, email, phone, hourly_rate, is_active,
-                        allowed_roles, token_version, last_login, created_at
+                        allowed_roles, token_version, last_login, created_at,
+                        wage_history_json, previous_hourly_rate, rate_effective_from
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(username) DO UPDATE SET
                         employee_id = CASE WHEN staff_accounts.employee_id IS NULL OR staff_accounts.employee_id = '' THEN excluded.employee_id ELSE staff_accounts.employee_id END,
                         full_name = excluded.full_name,
@@ -388,11 +423,15 @@ def bootstrap_sync_staff_auth_to_sqlite(
                         is_active = excluded.is_active,
                         allowed_roles = CASE WHEN excluded.allowed_roles != '[]' THEN excluded.allowed_roles ELSE staff_accounts.allowed_roles END,
                         token_version = COALESCE(excluded.token_version, staff_accounts.token_version, 1),
-                        last_login = COALESCE(excluded.last_login, staff_accounts.last_login)
+                        last_login = COALESCE(excluded.last_login, staff_accounts.last_login),
+                        wage_history_json = CASE WHEN excluded.wage_history_json != '{}' THEN excluded.wage_history_json ELSE staff_accounts.wage_history_json END,
+                        previous_hourly_rate = CASE WHEN excluded.previous_hourly_rate > 0 THEN excluded.previous_hourly_rate ELSE staff_accounts.previous_hourly_rate END,
+                        rate_effective_from = CASE WHEN excluded.rate_effective_from != '' THEN excluded.rate_effective_from ELSE staff_accounts.rate_effective_from END
                 """, (
                     u_norm, emp_id, tenant_id, full_name, full_name, pin_hash,
                     role, position, gender, status, email, phone, hourly_rate, is_active,
-                    allowed_roles_json, token_ver, last_login, created_at
+                    allowed_roles_json, token_ver, last_login, created_at,
+                    wh_json, prev_hr, rate_eff
                 ))
                 synced_staff += 1
 
@@ -468,6 +507,15 @@ def load_staff_auth_from_sqlite(tenant_id: str = DEFAULT_TENANT_ID, db_path: Opt
                 except Exception:
                     allowed_roles = [d.get("position", "SERVICE")]
             
+            wh_parsed: Dict[str, Any] = {}
+            if d.get("wage_history_json"):
+                try:
+                    loaded_wh = json.loads(d["wage_history_json"])
+                    if isinstance(loaded_wh, dict):
+                        wh_parsed = loaded_wh
+                except Exception:
+                    wh_parsed = {}
+
             accounts_map[u] = {
                 "full_name": d.get("full_name") or u,
                 "display_name": d.get("display_name") or d.get("full_name") or u,
@@ -483,6 +531,9 @@ def load_staff_auth_from_sqlite(tenant_id: str = DEFAULT_TENANT_ID, db_path: Opt
                 "token_version": d.get("token_version") or 1,
                 "phone": d.get("phone") or "",
                 "allowed_roles": allowed_roles,
+                "wage_history": wh_parsed,
+                "previous_hourly_rate": int(d.get("previous_hourly_rate") or 0),
+                "rate_effective_from": d.get("rate_effective_from") or "",
                 "aliases": [],
                 "sheet_names": [],
                 "confirmations": {}

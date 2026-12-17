@@ -17,6 +17,7 @@ import os
 import sys
 import json
 import logging
+import datetime
 from typing import Optional, Dict, Any, List
 from fastapi import APIRouter, Request, HTTPException
 
@@ -262,9 +263,55 @@ def update_staff_profile(request: Request, data: UpdateStaffProfileData):
             try:
                 hr = int(data.hourly_rate)
                 if hr > 0:
+                    old_rate = int(acc.get("hourly_rate") or 17000)
+                    now_dt = datetime.datetime.now()
+                    eff_year = now_dt.year
+                    eff_month_num = now_dt.month
+                    if data.effective_month:
+                        raw_em = str(data.effective_month).strip()
+                        if "-" in raw_em:
+                            em_parts = raw_em.split("-")
+                            if len(em_parts) >= 2 and em_parts[0].isdigit() and em_parts[1].isdigit():
+                                eff_year = int(em_parts[0])
+                                eff_month_num = max(1, min(12, int(em_parts[1])))
+                        elif raw_em.isdigit():
+                            eff_month_num = max(1, min(12, int(raw_em)))
+
+                    cur_m = str(eff_month_num)
+                    cur_ym = f"{eff_year}-{eff_month_num:02d}"
+                    wage_history = acc.get("wage_history")
+                    if not isinstance(wage_history, dict):
+                        wage_history = {}
+
+                    if old_rate > 0 and old_rate != hr:
+                        for m_idx in range(1, eff_month_num):
+                            m_key = str(m_idx)
+                            ym_key = f"{eff_year}-{m_idx:02d}"
+                            if m_key not in wage_history:
+                                wage_history[m_key] = old_rate
+                            if ym_key not in wage_history:
+                                wage_history[ym_key] = old_rate
+                        acc["previous_hourly_rate"] = old_rate
+                        acc["rate_effective_from"] = cur_ym
+
+                    wage_history[cur_m] = hr
+                    wage_history[cur_ym] = hr
+                    acc["wage_history"] = wage_history
                     acc["hourly_rate"] = hr
             except (ValueError, TypeError):
                 pass
+        if isinstance(data.wage_history, dict):
+            existing_wh = acc.get("wage_history")
+            if not isinstance(existing_wh, dict):
+                existing_wh = {}
+            for k_wh, v_wh in data.wage_history.items():
+                try:
+                    rate_val = int(v_wh)
+                    if rate_val > 0:
+                        existing_wh[str(k_wh).strip()] = rate_val
+                except (ValueError, TypeError):
+                    pass
+            acc["wage_history"] = existing_wh
         if data.salary_type is not None:
             stype = str(data.salary_type).strip().upper()
             if stype in ["HOURLY", "FIXED"]:
@@ -309,7 +356,10 @@ def update_staff_profile(request: Request, data: UpdateStaffProfileData):
             allowed_roles=acc.get("allowed_roles", []),
             salary_type=acc.get("salary_type", "HOURLY"),
             fixed_salary=acc.get("fixed_salary", 0),
-            token_version=acc.get("token_version", 1)
+            token_version=acc.get("token_version", 1),
+            wage_history=acc.get("wage_history"),
+            previous_hourly_rate=acc.get("previous_hourly_rate"),
+            rate_effective_from=acc.get("rate_effective_from"),
         )
     except Exception:
         pass

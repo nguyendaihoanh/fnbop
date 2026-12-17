@@ -36,7 +36,10 @@ try:
     )
     from backend.services.payroll_calc import (
         calculate_staff_payslip_breakdown,
-        compute_all_shift_records_server_side
+        compute_all_shift_records_server_side,
+        compute_unclamped_worked_mins,
+        get_shift_standard_mins,
+        POLICY_OT_BUFFER_MINS,
     )
     from backend.services.db import (
         get_login_attempts,
@@ -72,7 +75,10 @@ except ImportError:
     )
     from services.payroll_calc import (
         calculate_staff_payslip_breakdown,
-        compute_all_shift_records_server_side
+        compute_all_shift_records_server_side,
+        compute_unclamped_worked_mins,
+        get_shift_standard_mins,
+        POLICY_OT_BUFFER_MINS,
     )
     from services.db import (
         get_login_attempts,
@@ -979,16 +985,22 @@ def get_data(request: Request):
             cur = conn.cursor()
             if str(request.query_params.get("all") or "").strip().lower() in ("1", "true"):
                 cur.execute("""
-                    SELECT date, full_name, shift, checkin, checkout, duration_mins, note, username 
-                    FROM attendance_logs 
+                    SELECT date, full_name, shift, checkin, checkout, duration_mins,
+                           effective_duration_mins, scheduled_start, status,
+                           is_hanging_pending, note, username
+                    FROM attendance_logs
                     ORDER BY id ASC
                 """)
             else:
                 max_logs = max(100, int(os.getenv("DATA_SYNC_MAX_LOGS", "1500") or 1500))
                 cur.execute("""
-                    SELECT date, full_name, shift, checkin, checkout, duration_mins, note, username
+                    SELECT date, full_name, shift, checkin, checkout, duration_mins,
+                           effective_duration_mins, scheduled_start, status,
+                           is_hanging_pending, note, username
                     FROM (
-                        SELECT id, date, full_name, shift, checkin, checkout, duration_mins, note, username
+                        SELECT id, date, full_name, shift, checkin, checkout, duration_mins,
+                               effective_duration_mins, scheduled_start, status,
+                               is_hanging_pending, note, username
                         FROM attendance_logs
                         ORDER BY id DESC
                         LIMIT ?
@@ -1012,8 +1024,32 @@ def get_data(request: Request):
                     continue
                 k = f"{dt}_{u_row}_{cin}_{cout}"
                 if k not in existing_keys:
-                    dur = str(row["duration_mins"] or 0)
                     sh = str(row["shift"] or "Sáng")
+                    sh_clean = sh.replace("Ca ", "") if sh.startswith("Ca ") else sh
+                    row_status = str(row["status"] or "").strip().upper()
+                    is_unapproved_forgot = (
+                        row_status in ("QUEN_CHECKOUT", "AUTO_CLOSED")
+                        or (bool(row["is_hanging_pending"]) and row_status != "DA_DUYET")
+                    )
+                    if is_unapproved_forgot:
+                        dur_val = 0
+                    else:
+                        eff_raw = row["effective_duration_mins"]
+                        raw_dur = row["duration_mins"]
+                        unclamped_mins = compute_unclamped_worked_mins(
+                            cin,
+                            cout,
+                            scheduled_start=row["scheduled_start"],
+                            fallback_tot_mins=raw_dur,
+                        )
+                        std_shift_mins = get_shift_standard_mins(sh_clean, cin, date_str=dt)
+                        if row_status != "DA_DUYET" and unclamped_mins > (std_shift_mins + POLICY_OT_BUFFER_MINS):
+                            dur_val = int(round(unclamped_mins))
+                        elif eff_raw is not None and float(eff_raw) > 0:
+                            dur_val = int(float(eff_raw))
+                        else:
+                            dur_val = int(float(raw_dur or 0))
+                    dur = str(dur_val)
                     fn = str(row["full_name"] or row["username"] or "").strip()
                     note = str(row["note"] or "")
                     month = ""

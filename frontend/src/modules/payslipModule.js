@@ -76,10 +76,11 @@ export function renderTabPayslip() {
   filtered.forEach(r => {
     if (!staffAgg[r.name]) {
       const emp = state.employeesMap[r.name] || { wage: 17000, role: getStaffRole(r.name) };
+      const monthShiftWage = (state.currentMonth !== 'all' && Number(r.empWage) > 0) ? Number(r.empWage) : emp.wage;
       staffAgg[r.name] = {
         name: r.name,
         role: emp.role,
-        wage: emp.wage,
+        wage: monthShiftWage,
         shifts: 0,
         mins: 0,
         standardCost: 0,
@@ -88,6 +89,8 @@ export function renderTabPayslip() {
         lateOver10Count: 0,
         lateOver30Count: 0
       };
+    } else if (state.currentMonth !== 'all' && Number(r.empWage) > 0) {
+      staffAgg[r.name].wage = Number(r.empWage);
     }
     staffAgg[r.name].shifts++;
     staffAgg[r.name].mins += r.mins;
@@ -368,7 +371,10 @@ export function generatePayslipHtml(staffName, serverBreakdown = null) {
     }
   });
 
-  const emp = state.employeesMap[staffName] || { wage: 17000 };
+  const emp = { ...(state.employeesMap[staffName] || { wage: 17000 }) };
+  if (state.currentMonth !== 'all' && empRecords.length > 0 && Number(empRecords[0].empWage) > 0) {
+    emp.wage = Number(empRecords[0].empWage);
+  }
   const salaryType = (emp && emp.salary_type) || 'HOURLY';
   const fixedSalary = (emp && Number(emp.fixed_salary)) || 0;
   if (salaryType === 'FIXED' && fixedSalary > 0) {

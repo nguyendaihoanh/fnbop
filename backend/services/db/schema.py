@@ -211,6 +211,9 @@ def _ensure_staff_accounts_table(conn: sqlite3.Connection) -> None:
         salary_type TEXT DEFAULT 'HOURLY',
         fixed_salary INTEGER DEFAULT 0,
         token_version INTEGER DEFAULT 1,
+        wage_history_json TEXT DEFAULT '{}',
+        previous_hourly_rate INTEGER DEFAULT 0,
+        rate_effective_from TEXT DEFAULT '',
         last_login DATETIME,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
@@ -244,6 +247,12 @@ def _ensure_staff_accounts_table(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE staff_accounts ADD COLUMN token_version INTEGER DEFAULT 1;")
     if "zalo_uid" not in cols:
         conn.execute("ALTER TABLE staff_accounts ADD COLUMN zalo_uid TEXT DEFAULT '';")
+    if "wage_history_json" not in cols:
+        conn.execute("ALTER TABLE staff_accounts ADD COLUMN wage_history_json TEXT DEFAULT '{}';")
+    if "previous_hourly_rate" not in cols:
+        conn.execute("ALTER TABLE staff_accounts ADD COLUMN previous_hourly_rate INTEGER DEFAULT 0;")
+    if "rate_effective_from" not in cols:
+        conn.execute("ALTER TABLE staff_accounts ADD COLUMN rate_effective_from TEXT DEFAULT '';")
 
     conn.execute("CREATE INDEX IF NOT EXISTS idx_staff_emp_id ON staff_accounts(employee_id);")
     conn.execute("UPDATE staff_accounts SET display_name = full_name WHERE (display_name IS NULL OR display_name = '') AND full_name IS NOT NULL AND full_name != '';")
@@ -669,6 +678,9 @@ def init_db(db_path: Optional[str] = None) -> None:
         salary_type TEXT DEFAULT 'HOURLY',
         fixed_salary INTEGER DEFAULT 0,
         token_version INTEGER DEFAULT 1,
+        wage_history_json TEXT DEFAULT '{}',
+        previous_hourly_rate INTEGER DEFAULT 0,
+        rate_effective_from TEXT DEFAULT '',
         last_login DATETIME,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
