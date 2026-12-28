@@ -95,7 +95,7 @@ if [ ! -f "$PIP_AUDIT_BIN" ]; then
 fi
 
 if [ -n "$PIP_AUDIT_BIN" ] && [ -x "$PIP_AUDIT_BIN" ]; then
-    if grep -rn "ImageMath" "$PROJECT_ROOT/backend" "$PROJECT_ROOT/scripts" --exclude=quality_gate.sh > /dev/null 2>&1; then
+    if grep -rn --include='*.py' "ImageMath" "$PROJECT_ROOT/backend" "$PROJECT_ROOT/scripts" > /dev/null 2>&1; then
         echo -e "  ${RED}[FAIL] Phát hiện PIL.ImageMath trong backend/scripts (vi phạm điều kiện miễn trừ tạm CVE-2026-137940)!${NC}"
         FAILURES=$((FAILURES + 1))
     # CVE-2026-137940 (Pillow <=13.0.0 ImageMath INT32_MIN/-1 SIGFPE): chưa có bản vá trên PyPI tính tới 2026-12-28.

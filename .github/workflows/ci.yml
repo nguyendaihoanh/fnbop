@@ -353,7 +353,7 @@ jobs:
       - name: Dependency Vulnerability Audit with pip-audit (Fail on Known CVEs)
         run: |
           # Verify vulnerable PIL.ImageMath surface (CVE-2026-137940) is unused in runtime/scripts
-          if grep -rn "ImageMath" backend/ scripts/; then
+          if grep -rn --include='*.py' "ImageMath" backend/ scripts/; then
             echo "ERROR: PIL.ImageMath usage detected while CVE-2026-137940 is unfixed in PyPI Pillow 13.0.0!"
             exit 1
           fi
