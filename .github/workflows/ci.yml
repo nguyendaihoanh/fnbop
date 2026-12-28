@@ -26,7 +26,7 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -34,11 +34,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Run Ruff Static Linter
-        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
-        with:
-          args: check backend tests scripts
 
       - name: Set up Python 3.11
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -51,7 +46,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
           python -m pip install --upgrade pip setuptools wheel
-          pip install -r requirements.txt
+          pip install -r requirements.txt "ruff>=0.11.0"
+
+      - name: Run Ruff Static Linter
+        run: |
+          ruff check backend tests scripts
 
       - name: Audit SQLite Schema, OpenAPI Routes, Duplicate Op IDs & Seed Hygiene
         env:
@@ -128,7 +127,7 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -181,7 +180,7 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -190,10 +189,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js 20.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
           cache-dependency-path: |
             frontend/package-lock.json
@@ -240,7 +239,7 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -315,7 +314,7 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -353,7 +352,14 @@ jobs:
 
       - name: Dependency Vulnerability Audit with pip-audit (Fail on Known CVEs)
         run: |
-          pip-audit -r requirements.txt
+          # Verify vulnerable PIL.ImageMath surface (CVE-2026-137940) is unused in runtime/scripts
+          if grep -rn "ImageMath" backend/ scripts/; then
+            echo "ERROR: PIL.ImageMath usage detected while CVE-2026-137940 is unfixed in PyPI Pillow 13.0.0!"
+            exit 1
+          fi
+          # CVE-2026-137940 (Pillow <=13.0.0 ImageMath INT32_MIN/-1 SIGFPE): fixed_in=[] on PyPI as of 2026-12-28.
+          # Remove --ignore-vuln once pillow>=13.1.0 releases on PyPI.
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: Trivy Filesystem Scan (Vuln, Misconfig, Secret)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
